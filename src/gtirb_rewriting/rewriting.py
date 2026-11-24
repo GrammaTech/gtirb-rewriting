@@ -1084,9 +1084,10 @@ class RewritingContext:
 
         assert self._module.ir
 
-        with prepare_for_rewriting(
-            self._module, self._abi.nop()
-        ), make_modify_cache(self._module, self._functions) as modify_cache:
+        with (
+            prepare_for_rewriting(self._module, self._abi.nop()),
+            make_modify_cache(self._module, self._functions) as modify_cache,
+        ):
             functions_by_uuid = {func.uuid: func for func in self._functions}
             sorted_blocks = sorted(
                 self._module.byte_blocks, key=lambda b: b.address or 0

@@ -1,6 +1,7 @@
 0.4.2 (Unreleased):
 - Support `.cfi_startproc simple`, encoded as `.cfi_startproc` with the
   argument 1 in the cfiDirectives AuxData table.
+- Dropped support for Python 3.8, 3.9, and 3.10
 
 0.4.1:
 - Update symbolForwarding auxdata when a symbol is retargeted

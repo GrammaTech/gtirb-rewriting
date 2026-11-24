@@ -14,7 +14,7 @@ stages:
 
 default:
   tags: ['shared']
-  image: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}/python:3.10
+  image: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}/python:3.11
   # Cache package downloads when possible.
   cache:
     key: python-packages
@@ -52,7 +52,7 @@ test_prerelease:
   image: quay.io/pypa/manylinux_2_28_x86_64
   before_script:
     # Use `uv` because manylinux does not put `pip` in the default path.
-    - uv venv --python=3.10
+    - uv venv --python=3.11
     - uv pip install --index-url=$INTERNAL_PIP_INDEX -r requirements-dev.txt
   allow_failure: true
   script:
@@ -72,7 +72,7 @@ test_module:
   image: quay.io/pypa/manylinux_2_28_x86_64
   before_script:
     # Use `uv` because manylinux does not put `pip` in the default path.
-    - uv venv --python=3.10
+    - uv venv --python=3.11
     - uv pip install --index-url=$INTERNAL_PIP_INDEX -r requirements-dev.txt
   script:
     - .venv/bin/tox run-parallel
