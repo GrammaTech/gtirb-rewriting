@@ -45,18 +45,14 @@ def test_ia32_clobbers_regs(abi_class):
         constraints, registers, False
     )
     assert stack_adjustment == 8
-    assert stringify_snippets(prologue) == remove_indentation(
-        """
+    assert stringify_snippets(prologue) == remove_indentation("""
         push %ecx
         push %edx
-        """
-    )
-    assert stringify_snippets(epilogue) == remove_indentation(
-        """
+        """)
+    assert stringify_snippets(epilogue) == remove_indentation("""
         pop %edx
         pop %ecx
-        """
-    )
+        """)
 
 
 @pytest.mark.parametrize(
@@ -72,23 +68,19 @@ def test_ia32_align_stack(abi_class):
         constraints, registers, False
     )
     assert stack_adjustment is None
-    assert stringify_snippets(prologue) == remove_indentation(
-        """
+    assert stringify_snippets(prologue) == remove_indentation("""
         push   %eax
         mov    %esp, %eax
         lea    -0x80(%esp), %esp
         and    $-0x10, %esp
         push   %eax
         push   %eax
-        """
-    )
-    assert stringify_snippets(epilogue) == remove_indentation(
-        """
+        """)
+    assert stringify_snippets(epilogue) == remove_indentation("""
         pop    %eax
         mov    %eax, %esp
         pop    %eax
-        """
-    )
+        """)
 
 
 @pytest.mark.parametrize("abi_class", (gtirb_rewriting.abi._IA32_PE,))
@@ -101,16 +93,12 @@ def test_ia32_clobbers_flags(abi_class):
         constraints, registers, False
     )
     assert stack_adjustment == 4
-    assert stringify_snippets(prologue) == remove_indentation(
-        """
+    assert stringify_snippets(prologue) == remove_indentation("""
         pushfd
-        """
-    )
-    assert stringify_snippets(epilogue) == remove_indentation(
-        """
+        """)
+    assert stringify_snippets(epilogue) == remove_indentation("""
         popfd
-        """
-    )
+        """)
 
 
 @pytest.mark.parametrize(
@@ -128,18 +116,14 @@ def test_x64_clobbers_regs(abi_class):
         constraints, registers, False
     )
     assert stack_adjustment == 16
-    assert stringify_snippets(prologue) == remove_indentation(
-        """
+    assert stringify_snippets(prologue) == remove_indentation("""
         pushq %rcx
         pushq %rdx
-        """
-    )
-    assert stringify_snippets(epilogue) == remove_indentation(
-        """
+        """)
+    assert stringify_snippets(epilogue) == remove_indentation("""
         popq %rdx
         popq %rcx
-        """
-    )
+        """)
 
 
 @pytest.mark.parametrize(
@@ -155,23 +139,19 @@ def test_x64_align_stack(abi_class):
         constraints, registers, False
     )
     assert stack_adjustment is None
-    assert stringify_snippets(prologue) == remove_indentation(
-        """
+    assert stringify_snippets(prologue) == remove_indentation("""
         pushq   %rax
         movq    %rsp, %rax
         leaq    -0x80(%rsp), %rsp
         andq    $-0x10, %rsp
         pushq   %rax
         pushq   %rax
-        """
-    )
-    assert stringify_snippets(epilogue) == remove_indentation(
-        """
+        """)
+    assert stringify_snippets(epilogue) == remove_indentation("""
         popq    %rax
         movq    %rax, %rsp
         popq    %rax
-        """
-    )
+        """)
 
 
 @pytest.mark.parametrize(
@@ -187,16 +167,12 @@ def test_x64_clobbers_flags(abi_class):
         constraints, registers, False
     )
     assert stack_adjustment == 8
-    assert stringify_snippets(prologue) == remove_indentation(
-        """
+    assert stringify_snippets(prologue) == remove_indentation("""
         pushfq
-        """
-    )
-    assert stringify_snippets(epilogue) == remove_indentation(
-        """
+        """)
+    assert stringify_snippets(epilogue) == remove_indentation("""
         popfq
-        """
-    )
+        """)
 
 
 def test_x64_pe_no_red_zone():
@@ -208,16 +184,12 @@ def test_x64_pe_no_red_zone():
         constraints, registers, True
     )
     assert stack_adjustment == 8
-    assert stringify_snippets(prologue) == remove_indentation(
-        """
+    assert stringify_snippets(prologue) == remove_indentation("""
         pushq %rax
-        """
-    )
-    assert stringify_snippets(epilogue) == remove_indentation(
-        """
+        """)
+    assert stringify_snippets(epilogue) == remove_indentation("""
         popq %rax
-        """
-    )
+        """)
 
 
 def test_x64_elf_red_zone():
@@ -229,18 +201,14 @@ def test_x64_elf_red_zone():
         constraints, registers, True
     )
     assert stack_adjustment == 128 + 8
-    assert stringify_snippets(prologue) == remove_indentation(
-        """
+    assert stringify_snippets(prologue) == remove_indentation("""
         leaq -128(%rsp), %rsp
         pushq %rax
-        """
-    )
-    assert stringify_snippets(epilogue) == remove_indentation(
-        """
+        """)
+    assert stringify_snippets(epilogue) == remove_indentation("""
         popq %rax
         leaq +128(%rsp), %rsp
-        """
-    )
+        """)
 
 
 def test_arm64_clobbers_registers():
@@ -252,16 +220,12 @@ def test_arm64_clobbers_registers():
         constraints, registers, False
     )
     assert stack_adjustment == 16
-    assert stringify_snippets(prologue) == remove_indentation(
-        """
+    assert stringify_snippets(prologue) == remove_indentation("""
         stp x0, x1, [sp, #-16]!
-        """
-    )
-    assert stringify_snippets(epilogue) == remove_indentation(
-        """
+        """)
+    assert stringify_snippets(epilogue) == remove_indentation("""
         ldp x0, x1, [sp], #16
-        """
-    )
+        """)
 
 
 def test_arm64_clobbers_flags():
@@ -273,20 +237,16 @@ def test_arm64_clobbers_flags():
         constraints, registers, False
     )
     assert stack_adjustment == 32
-    assert stringify_snippets(prologue) == remove_indentation(
-        """
+    assert stringify_snippets(prologue) == remove_indentation("""
         str x0, [sp, #-16]!
         mrs x0, nzcv
         str x0, [sp, #-16]!
-        """
-    )
-    assert stringify_snippets(epilogue) == remove_indentation(
-        """
+        """)
+    assert stringify_snippets(epilogue) == remove_indentation("""
         ldr x0, [sp], #16
         msr nzcv, x0
         ldr x0, [sp], #16
-        """
-    )
+        """)
 
 
 def test_arm64_clobber_flags_and_registers():
@@ -306,22 +266,18 @@ def test_arm64_clobber_flags_and_registers():
         constraints, registers, False
     )
     assert stack_adjustment == 48
-    assert stringify_snippets(prologue) == remove_indentation(
-        """
+    assert stringify_snippets(prologue) == remove_indentation("""
         stp x0, x1, [sp, #-16]!
         str x2, [sp, #-16]!
         mrs x2, nzcv
         str x2, [sp, #-16]!
-        """
-    )
-    assert stringify_snippets(epilogue) == remove_indentation(
-        """
+        """)
+    assert stringify_snippets(epilogue) == remove_indentation("""
         ldr x2, [sp], #16
         msr nzcv, x2
         ldr x2, [sp], #16
         ldp x0, x1, [sp], #16
-        """
-    )
+        """)
 
 
 def test_arm64_stack_align():
@@ -349,16 +305,12 @@ def test_arm64_caller_clobbers_fp_lr():
         constraints, registers, False
     )
     assert stack_adjustment == 16
-    assert stringify_snippets(prologue) == remove_indentation(
-        """
+    assert stringify_snippets(prologue) == remove_indentation("""
         stp x29, x30, [sp, #-16]!
-        """
-    )
-    assert stringify_snippets(epilogue) == remove_indentation(
-        """
+        """)
+    assert stringify_snippets(epilogue) == remove_indentation("""
         ldp x29, x30, [sp], #16
-        """
-    )
+        """)
 
 
 def test_arm64_scratch_regs():
@@ -391,20 +343,16 @@ def test_mips_clobbers_registers():
         constraints, registers, False
     )
     assert stack_adjustment == 8
-    assert stringify_snippets(prologue) == remove_indentation(
-        """
+    assert stringify_snippets(prologue) == remove_indentation("""
         addiu $sp, $sp, -8
         sw $a0, 0($sp)
         sw $a1, 4($sp)
-        """
-    )
-    assert stringify_snippets(epilogue) == remove_indentation(
-        """
+        """)
+    assert stringify_snippets(epilogue) == remove_indentation("""
         lw $a1, 4($sp)
         lw $a0, 0($sp)
         addiu $sp, $sp, 8
-        """
-    )
+        """)
 
 
 def test_mips32_scratch_regs():

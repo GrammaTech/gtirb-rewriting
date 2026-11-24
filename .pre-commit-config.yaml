@@ -1,6 +1,6 @@
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: v5.0.0
+    rev: v6.0.0
     hooks:
       - id: check-added-large-files
       - id: check-case-conflict
@@ -21,20 +21,23 @@ repos:
 
   # Python formatting. See configuration in pyproject.toml.
   - repo: https://github.com/psf/black
-    rev: 24.10.0
+    rev: 26.10.1
     hooks:
       - id: black
 
   # Python import sorting. See configuration in pyproject.toml.
   - repo: https://github.com/pycqa/isort
-    rev: 5.13.2
+    rev: 9.0.2
     hooks:
       - id: isort
         files: \.py$
 
   # Lightweight Python linting. See configuration in .flake8.
   - repo: https://github.com/pycqa/flake8
-    rev: 7.1.1
+    rev: 7.5.0
     hooks:
       - id: flake8
-        additional_dependencies: ["flake8-bugbear==24.10.31"]
+        additional_dependencies: ["flake8-bugbear==26.11.9"]
+        # flake8 checks depend on the interpreter version, so pin to the version
+        # we want to support.
+        language_version: '3.11'

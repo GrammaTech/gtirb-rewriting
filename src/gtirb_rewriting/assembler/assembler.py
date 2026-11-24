@@ -108,7 +108,7 @@ def _convert_errors_and_return(
     """
 
     def decorator(
-        func: Callable[Concatenate[_StreamerClass, _ParamsT], _RetT]
+        func: Callable[Concatenate[_StreamerClass, _ParamsT], _RetT],
     ) -> Callable[Concatenate[_StreamerClass, _ParamsT], _RetT]:
         @functools.wraps(func)
         def impl(

@@ -105,7 +105,7 @@ def test_leb128_encoder(signed: bool):
 def test_add_to_opcode_encoder():
     encoder = _AddToOpcodeEncoder(0xF)
     encoder.validate(0x01, ptr_size=8)
-    assert encoder.encode(0xF0, 0x01, "little", 8) == b"\xF1"
+    assert encoder.encode(0xF0, 0x01, "little", 8) == b"\xf1"
     assert encoder.decode(0xF0, 0xF1, "little", 8) == 0x01
     with pytest.raises(ValueError):
         encoder.validate(-1, ptr_size=8)
@@ -116,7 +116,7 @@ def test_add_to_opcode_encoder():
 def test_low_6_bits_encoder():
     encoder = _AddToOpcodeEncoder(64)
     encoder.validate(0x01, ptr_size=8)
-    assert encoder.encode(0xC0, 0x01, "little", 8) == b"\xC1"
+    assert encoder.encode(0xC0, 0x01, "little", 8) == b"\xc1"
     assert encoder.decode(0xC0, 0xC1, "little", 8) == 0x01
     with pytest.raises(ValueError):
         encoder.validate(-1, ptr_size=8)

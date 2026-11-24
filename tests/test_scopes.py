@@ -43,7 +43,7 @@ def test_all_block_scope_entry():
     )
     _, bi = add_text_section(mod, address=0x1000)
     # xor %eax, %eax; xor %ecx, %ecx
-    block = add_code_block(bi, b"\x31\xC0\x31\xC9")
+    block = add_code_block(bi, b"\x31\xc0\x31\xc9")
     func = add_function_object(mod, "func", block)
 
     scope = gtirb_rewriting.AllBlocksScope(
@@ -63,7 +63,7 @@ def test_all_block_scope_anywhere():
     )
     _, bi = add_text_section(mod, address=0x1000)
     # xor %eax, %eax; xor %ecx, %ecx
-    block = add_code_block(bi, b"\x31\xC0\x31\xC9")
+    block = add_code_block(bi, b"\x31\xc0\x31\xc9")
     func = add_function_object(mod, "func", block)
 
     cs = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_64)
@@ -88,7 +88,7 @@ def test_all_block_scope_exit():
     )
     _, bi = add_text_section(mod, address=0x1000)
     # xor %eax, %eax; xor %ecx, %ecx
-    block = add_code_block(bi, b"\x31\xC0\x31\xC9")
+    block = add_code_block(bi, b"\x31\xc0\x31\xc9")
     func = add_function_object(mod, "func", block)
 
     cs = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_64)
@@ -114,7 +114,7 @@ def test_all_block_scope_sections():
     )
     _, bi = add_data_section(mod, address=0x1000)
     # xor %eax, %eax; xor %ecx, %ecx
-    block = add_code_block(bi, b"\x31\xC0\x31\xC9")
+    block = add_code_block(bi, b"\x31\xc0\x31\xc9")
 
     # The block isn't in the .text section or in a function, but should still
     # match because it's a code block.

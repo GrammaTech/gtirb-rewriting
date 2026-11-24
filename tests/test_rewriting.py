@@ -140,7 +140,7 @@ def test_expensive_assertions():
         gtirb.Module.FileFormat.ELF, gtirb.Module.ISA.X64
     )
     _, bi = add_text_section(m, address=0x1000)
-    b = add_code_block(bi, b"\xE8\x00\x00\x00\x00\xE8\x00\x00\x00\x00")
+    b = add_code_block(bi, b"\xe8\x00\x00\x00\x00\xe8\x00\x00\x00\x00")
     func = add_function_object(m, "hi", b)
 
     ctx = gtirb_rewriting.RewritingContext(
@@ -415,7 +415,7 @@ def test_insert_bytes_last_no_fallthrough():
         gtirb.Module.FileFormat.ELF, gtirb.Module.ISA.X64
     )
     _, bi = add_text_section(m, address=0x1000)
-    b = add_code_block(bi, b"\xB8\x2A\x00\x00\x00\xC3")
+    b = add_code_block(bi, b"\xb8\x2a\x00\x00\x00\xc3")
     return_proxy = add_proxy_block(m)
     add_edge(ir.cfg, b, return_proxy, gtirb.Edge.Type.Return)
     func = add_function_object(m, "func", b)
@@ -427,7 +427,7 @@ def test_insert_bytes_last_no_fallthrough():
     ctx.apply()
 
     assert bi.address == 0x1000
-    assert bi.contents == b"\xB8\x2A\x00\x00\x00\xC3\x90"
+    assert bi.contents == b"\xb8\x2a\x00\x00\x00\xc3\x90"
     assert bi.size == 7
     assert b.offset == 0
     assert b.size == 6
@@ -505,10 +505,10 @@ def test_replace_bytes_last():
     #   ud2
     b = add_code_block(
         bi,
-        b"\x57\xE8\x00\x00\x00\x00",
+        b"\x57\xe8\x00\x00\x00\x00",
         {2: gtirb.SymAddrConst(0, extern_func_sym)},
     )
-    b2 = add_code_block(bi, b"\x0F\x0B")
+    b2 = add_code_block(bi, b"\x0f\x0b")
     func = add_function_object(m, "func", b, {b2})
 
     add_edge(ir.cfg, b, b2, gtirb.Edge.Type.Fallthrough)
@@ -558,10 +558,10 @@ def test_replace_bytes_all():
     #   ud2
     b = add_code_block(
         bi,
-        b"\x57\xE8\x00\x00\x00\x00",
+        b"\x57\xe8\x00\x00\x00\x00",
         {2: gtirb.SymAddrConst(0, extern_func_sym)},
     )
-    b2 = add_code_block(bi, b"\x0F\x0B")
+    b2 = add_code_block(bi, b"\x0f\x0b")
     func = add_function_object(m, "func", b, {b2})
 
     add_edge(ir.cfg, b, b2, gtirb.Edge.Type.Fallthrough)
@@ -604,10 +604,10 @@ def test_replace_bytes_with_trailing_zerosized_block():
     #   ud2
     b = add_code_block(
         bi,
-        b"\x57\xE8\x00\x00\x00\x00",
+        b"\x57\xe8\x00\x00\x00\x00",
         {2: gtirb.SymAddrConst(0, extern_func_sym)},
     )
-    b2 = add_code_block(bi, b"\x0F\x0B")
+    b2 = add_code_block(bi, b"\x0f\x0b")
     func = add_function_object(m, "func", b, {b2})
 
     add_edge(ir.cfg, b, b2, gtirb.Edge.Type.Fallthrough)
@@ -618,7 +618,7 @@ def test_replace_bytes_with_trailing_zerosized_block():
     ctx.replace_at(b, 1, 5, literal_patch("jmp foo; foo:"))
     ctx.apply()
 
-    assert bi.contents == b"\x57\xEB\x00\x0f\x0b"
+    assert bi.contents == b"\x57\xeb\x00\x0f\x0b"
     assert bi.size == 5
     assert b.offset == 0
     assert b.size == 3
@@ -717,7 +717,7 @@ def test_insert_call_edges():
     # This mimics:
     #   func1:
     #   ret
-    func1_block = add_code_block(bi, b"\xC3")
+    func1_block = add_code_block(bi, b"\xc3")
     func1 = add_function_object(m, "func1", func1_block)
     add_edge(ir.cfg, func1_block, add_proxy_block(m), gtirb.Edge.Type.Return)
 
@@ -732,7 +732,7 @@ def test_insert_call_edges():
     ctx.insert_at(b, 0, literal_patch("call func1; nop"))
     ctx.apply()
 
-    assert bi.contents == b"\xC3\xE8\x00\x00\x00\x00\x90\x90"
+    assert bi.contents == b"\xc3\xe8\x00\x00\x00\x00\x90\x90"
 
     call_edges = [
         edge for edge in ir.cfg if edge.label.type == gtirb.Edge.Type.Call
@@ -759,7 +759,7 @@ def test_remove_call_edges():
     # This mimics:
     #   func1:
     #   ret
-    func1_block = add_code_block(bi, b"\xC3")
+    func1_block = add_code_block(bi, b"\xc3")
     func1_sym = add_symbol(m, "func1", func1_block)
     func1 = add_function_object(m, func1_sym, func1_block)
 
@@ -768,7 +768,7 @@ def test_remove_call_edges():
     #   call func1
     #   nop
     b = add_code_block(
-        bi, b"\xEB\x00\x00\x00\x00", {1: gtirb.SymAddrConst(0, func1_sym)}
+        bi, b"\xeb\x00\x00\x00\x00", {1: gtirb.SymAddrConst(0, func1_sym)}
     )
     b2 = add_code_block(bi, b"\x90")
     func2 = add_function_object(m, "func2", b, {b2})
@@ -809,7 +809,7 @@ def test_insert_after_call_edges():
     # This mimics:
     #   func1:
     #   ret
-    func1_block = add_code_block(bi, b"\xC3")
+    func1_block = add_code_block(bi, b"\xc3")
     func1_sym = add_symbol(m, "func1", func1_block)
     func1 = add_function_object(m, func1_sym, func1_block)
 
@@ -818,7 +818,7 @@ def test_insert_after_call_edges():
     #   call func1
     #   nop
     b = add_code_block(
-        bi, b"\xEB\x00\x00\x00\x00", {1: gtirb.SymAddrConst(0, func1_sym)}
+        bi, b"\xeb\x00\x00\x00\x00", {1: gtirb.SymAddrConst(0, func1_sym)}
     )
     b2 = add_code_block(bi, b"\x90")
     func2 = add_function_object(m, "func2", b, {b2})
@@ -835,7 +835,7 @@ def test_insert_after_call_edges():
     ctx.insert_at(b, 5, literal_patch("first: nop; second: nop"))
     ctx.apply()
 
-    assert bi.contents == b"\xC3\xEB\x00\x00\x00\x00\x90\x90\x90"
+    assert bi.contents == b"\xc3\xeb\x00\x00\x00\x00\x90\x90\x90"
     first_block = next(
         sym for sym in m.symbols if sym.name == "first"
     ).referent
@@ -857,7 +857,7 @@ def test_new_return_edges():
     # This mimics:
     #   func1:
     #   ret
-    func1_block = add_code_block(bi, b"\xC3")
+    func1_block = add_code_block(bi, b"\xc3")
     func1_sym = add_symbol(m, "func1", func1_block)
     func1 = add_function_object(m, func1_sym, func1_block)
 
@@ -866,7 +866,7 @@ def test_new_return_edges():
     #   call func1
     #   nop
     b = add_code_block(
-        bi, b"\xEB\x00\x00\x00\x00", {1: gtirb.SymAddrConst(0, func1_sym)}
+        bi, b"\xeb\x00\x00\x00\x00", {1: gtirb.SymAddrConst(0, func1_sym)}
     )
     b2 = add_code_block(bi, b"\x90")
     func2 = add_function_object(m, "func2", b, {b2})
@@ -882,7 +882,7 @@ def test_new_return_edges():
     ctx.insert_at(func1_block, 0, literal_patch("ret"))
     ctx.apply()
 
-    assert bi.contents == b"\xC3\xC3\xEB\x00\x00\x00\x00\x90"
+    assert bi.contents == b"\xc3\xc3\xeb\x00\x00\x00\x00\x90"
 
     return_edges = [
         edge for edge in ir.cfg if edge.label.type == gtirb.Edge.Type.Return
@@ -924,7 +924,7 @@ def test_insert_byte_directive_as_data_due_to_unreachable_entrypoint():
     # This mimics:
     #   func:
     #   ret
-    b = add_code_block(bi, b"\xC3")
+    b = add_code_block(bi, b"\xc3")
     func = add_function_object(m, "func", b)
     add_edge(ir.cfg, b, add_proxy_block(m), gtirb.Edge.Type.Return)
     set_all_blocks_alignment(m, 1)
@@ -935,7 +935,7 @@ def test_insert_byte_directive_as_data_due_to_unreachable_entrypoint():
     ctx.apply()
 
     (new_block,) = set(bi.blocks) - {b}
-    assert bi.contents == b"\xC3\x66\x90"
+    assert bi.contents == b"\xc3\x66\x90"
     assert isinstance(new_block, gtirb.DataBlock)
     assert m.aux_data["functionBlocks"].data[func.uuid] == {b}
 
@@ -951,7 +951,7 @@ def test_insert_cfi_directives_in_proc():
     #   .cfi_startproc
     #   ret
     #   .cfi_endproc
-    b = add_code_block(bi, b"\xC3")
+    b = add_code_block(bi, b"\xc3")
     func = add_function_object(m, "func", b)
     add_edge(ir.cfg, b, add_proxy_block(m), gtirb.Edge.Type.Return)
     set_all_blocks_alignment(m, 1)
@@ -969,7 +969,7 @@ def test_insert_cfi_directives_in_proc():
     ctx.insert_at(b, 0, literal_patch("xor %rax, %rax; .cfi_undefined 0"))
     ctx.apply()
 
-    assert bi.contents == b"\x48\x31\xC0\xC3"
+    assert bi.contents == b"\x48\x31\xc0\xc3"
     assert m.aux_data["cfiDirectives"].data == {
         gtirb.Offset(b, 0): [
             (".cfi_startproc", [], NULL_UUID),
@@ -992,7 +992,7 @@ def test_insert_cfi_directives_no_proc():
     # This mimics:
     #   func:
     #   ret
-    b = add_code_block(bi, b"\xC3")
+    b = add_code_block(bi, b"\xc3")
     func = add_function_object(m, "func", b)
     add_edge(ir.cfg, b, add_proxy_block(m), gtirb.Edge.Type.Return)
     set_all_blocks_alignment(m, 1)
@@ -1003,7 +1003,7 @@ def test_insert_cfi_directives_no_proc():
     ctx.insert_at(b, 0, literal_patch("xor %rax, %rax; .cfi_undefined 0"))
     ctx.apply()
 
-    assert bi.contents == b"\x48\x31\xC0\xC3"
+    assert bi.contents == b"\x48\x31\xc0\xc3"
     assert m.aux_data["cfiDirectives"].data == {}
 
 
@@ -1016,7 +1016,7 @@ def test_insert_sym_expr_in_data():
     # This mimics:
     #   func:
     #   ret
-    b = add_code_block(bi, b"\xC3")
+    b = add_code_block(bi, b"\xc3")
     func = add_function_object(m, "func", b)
     add_edge(ir.cfg, b, add_proxy_block(m), gtirb.Edge.Type.Return)
     set_all_blocks_alignment(m, 1)
@@ -1025,16 +1025,14 @@ def test_insert_sym_expr_in_data():
     ctx.insert_at(
         b,
         0,
-        literal_patch(
-            """
+        literal_patch("""
             jmp foo
             str:
             .string "*"
             strptr:
             .quad str
             foo:
-            """
-        ),
+            """),
     )
     ctx.apply()
 
@@ -1072,7 +1070,7 @@ def test_multiple_rewrites_with_red_zone():
     # This mimics:
     #   leaf_func:
     #   ret
-    b1 = add_code_block(bi, b"\xC3")
+    b1 = add_code_block(bi, b"\xc3")
     func = add_function_object(m, "leaf_func", b1)
     set_all_blocks_alignment(m, 1)
 
@@ -1086,17 +1084,17 @@ def test_multiple_rewrites_with_red_zone():
     assert m.aux_data["leafFunctions"].data[func.uuid]
     assert bi.contents == (
         # lea	rsp, [rsp - 0x80]
-        b"\x48\x8D\x64\x24\x80"
+        b"\x48\x8d\x64\x24\x80"
         # push  rax
         b"\x50"
         # call  0
-        b"\xE8\x00\x00\x00\x00"
+        b"\xe8\x00\x00\x00\x00"
         # pop   rax
         b"\x58"
         # lea   rsp, [rsp + 0x80]
-        b"\x48\x8D\xA4\x24\x80\x00\x00\x00"
+        b"\x48\x8d\xa4\x24\x80\x00\x00\x00"
         # ret
-        b"\xC3"
+        b"\xc3"
     )
 
     # Now try inserting calls again, which should still be going out of its
@@ -1110,27 +1108,27 @@ def test_multiple_rewrites_with_red_zone():
     assert m.aux_data["leafFunctions"].data[func.uuid]
     assert bi.contents == (
         # lea	rsp, [rsp - 0x80]
-        b"\x48\x8D\x64\x24\x80"
+        b"\x48\x8d\x64\x24\x80"
         # push  rax
         b"\x50"
         # call  0
-        b"\xE8\x00\x00\x00\x00"
+        b"\xe8\x00\x00\x00\x00"
         # pop   rax
         b"\x58"
         # lea   rsp, [rsp + 0x80]
-        b"\x48\x8D\xA4\x24\x80\x00\x00\x00"
+        b"\x48\x8d\xa4\x24\x80\x00\x00\x00"
         # lea	rsp, [rsp - 0x80]
-        b"\x48\x8D\x64\x24\x80"
+        b"\x48\x8d\x64\x24\x80"
         # push  rax
         b"\x50"
         # call  0
-        b"\xE8\x00\x00\x00\x00"
+        b"\xe8\x00\x00\x00\x00"
         # pop   rax
         b"\x58"
         # lea   rsp, [rsp + 0x80]
-        b"\x48\x8D\xA4\x24\x80\x00\x00\x00"
+        b"\x48\x8d\xa4\x24\x80\x00\x00\x00"
         # ret
-        b"\xC3"
+        b"\xc3"
     )
 
 
@@ -1149,8 +1147,8 @@ def test_multiple_rewrites_without_red_zone():
     #   nonleaf_func:
     #   call foo
     #   ret
-    b1 = add_code_block(bi, b"\xE8\x00\x00\x00\x00")
-    b2 = add_code_block(bi, b"\xC3")
+    b1 = add_code_block(bi, b"\xe8\x00\x00\x00\x00")
+    b2 = add_code_block(bi, b"\xc3")
     func = add_function_object(m, "nonleaf_func", b1, {b2})
     add_edge(ir.cfg, b1, foo_sym.referent, gtirb.Edge.Type.Call)
     add_edge(ir.cfg, b1, b2, gtirb.Edge.Type.Return)
@@ -1168,7 +1166,7 @@ def test_multiple_rewrites_without_red_zone():
         # nop
         b"\x90"
         # ret
-        b"\xC3"
+        b"\xc3"
     )
 
     # Now try inserting new code and verify that we don't insert code to
@@ -1184,13 +1182,13 @@ def test_multiple_rewrites_without_red_zone():
         # push  rax
         b"\x50"
         # call  0
-        b"\xE8\x00\x00\x00\x00"
+        b"\xe8\x00\x00\x00\x00"
         # pop   rax
         b"\x58"
         # nop
         b"\x90"
         # ret
-        b"\xC3"
+        b"\xc3"
     )
 
 
@@ -1244,8 +1242,7 @@ def test_insert_code_other_sections(props_table_name: str):
     ctx.insert_at(
         b,
         b.size,
-        literal_patch(
-            """
+        literal_patch("""
             movzb (.Lmy_cstr), %edi
 
             .data
@@ -1256,8 +1253,7 @@ def test_insert_code_other_sections(props_table_name: str):
             .align 8
             .byte 42
             at_end:
-            """
-        ),
+            """),
     )
     ctx.apply()
 
@@ -1266,7 +1262,7 @@ def test_insert_code_other_sections(props_table_name: str):
     assert cstr_sym.referent.section is data
     assert cstr_sym.referent.contents == b"*\x00"
 
-    assert bi.contents == b"\x90\x0F\xB6\x3C\x25\x00\x00\x00\x00"
+    assert bi.contents == b"\x90\x0f\xb6\x3c\x25\x00\x00\x00\x00"
     assert bi.symbolic_expressions[5] == gtirb.SymAddrConst(0, cstr_sym)
 
     new_sect = next(sect for sect in m.sections if sect.name == "new")
@@ -1302,12 +1298,10 @@ def test_align():
     ctx.insert_at(
         b,
         1,
-        literal_patch(
-            """
+        literal_patch("""
             .align 4
             nop
-            """
-        ),
+            """),
     )
     ctx.apply()
 
@@ -1356,7 +1350,7 @@ def test_functionless():
     ctx.insert_at(b, 0, literal_patch("int3"))
     ctx.apply()
 
-    assert bi.contents == b"\xCC\x90"
+    assert bi.contents == b"\xcc\x90"
 
 
 def test_function_scope_without_functions():
@@ -1397,7 +1391,7 @@ def test_function_back_compat():
         ctx.replace_at(func, b, 0, 1, literal_patch("int3"))
     ctx.apply()
 
-    assert bi.contents == b"\x0F\x0B\xCC"
+    assert bi.contents == b"\x0f\x0b\xcc"
 
 
 def test_data_rewriting():
@@ -1446,7 +1440,7 @@ def test_data_with_symbolic_expressions():
     )
     _, bi = add_data_section(m, address=0x1000)
 
-    b = add_data_block(bi, b"\xFF")
+    b = add_data_block(bi, b"\xff")
     test_sym = add_symbol(m, "test", b)
 
     ctx = gtirb_rewriting.RewritingContext(m, [])

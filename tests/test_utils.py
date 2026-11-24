@@ -69,7 +69,7 @@ def test_triples():
 def test_nonterminator_instructions():
     cs = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_64)
     # xor %eax, %eax; ret
-    disasm = tuple(cs.disasm(b"\x31\xC0\xC3", 0))
+    disasm = tuple(cs.disasm(b"\x31\xc0\xc3", 0))
     assert len(disasm) == 2
 
     edge = unittest.mock.MagicMock(spec=gtirb.Edge)
@@ -87,7 +87,7 @@ def test_nonterminator_instructions():
 def test_nonterminator_instructions_fallthrough():
     cs = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_64)
     # xor %eax, %eax; xor %ecx, %ecx
-    disasm = tuple(cs.disasm(b"\x31\xC0\x31\xC9", 0))
+    disasm = tuple(cs.disasm(b"\x31\xc0\x31\xc9", 0))
     assert len(disasm) == 2
 
     edge = unittest.mock.MagicMock(spec=gtirb.Edge)
@@ -111,7 +111,7 @@ def test_show_code_block_asm(caplog):
 
     # pushfq; popfq; call puts+4
     block = add_code_block(
-        bi, b"\x9C\x9D\xE8\x00\x00\x00\x00", {3: gtirb.SymAddrConst(4, sym)}
+        bi, b"\x9c\x9d\xe8\x00\x00\x00\x00", {3: gtirb.SymAddrConst(4, sym)}
     )
 
     with caplog.at_level(logging.DEBUG):

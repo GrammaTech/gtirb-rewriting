@@ -281,15 +281,13 @@ def test_generic_main_list(capsys):
     assert ret == 0
 
     captured = capsys.readouterr()
-    expected = textwrap.dedent(
-        """
+    expected = textwrap.dedent("""
         Available passes:
         * my-other-pass
           Adds a customizable message.
         * my-pass
           Adds a hardcoded message.
-        """
-    ).strip()
+        """).strip()
 
     assert captured.out.strip() == expected
 

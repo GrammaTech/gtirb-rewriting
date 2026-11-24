@@ -65,31 +65,23 @@ def test_call_0_args(isa, file_format):
 
     target = (isa, file_format)
     if target == (gtirb.Module.ISA.IA32, gtirb.Module.FileFormat.PE):
-        assert remove_indentation(asm) == remove_indentation(
-            """
+        assert remove_indentation(asm) == remove_indentation("""
             call foo
-            """
-        )
+            """)
     elif target == (gtirb.Module.ISA.X64, gtirb.Module.FileFormat.PE):
-        assert remove_indentation(asm) == remove_indentation(
-            """
+        assert remove_indentation(asm) == remove_indentation("""
             sub rsp, 32
             call foo
             add rsp, 32
-            """
-        )
+            """)
     elif target == (gtirb.Module.ISA.X64, gtirb.Module.FileFormat.ELF):
-        assert remove_indentation(asm) == remove_indentation(
-            """
+        assert remove_indentation(asm) == remove_indentation("""
             call foo
-            """
-        )
+            """)
     elif target == (gtirb.Module.ISA.ARM64, gtirb.Module.FileFormat.ELF):
-        assert remove_indentation(asm) == remove_indentation(
-            """
+        assert remove_indentation(asm) == remove_indentation("""
             bl foo
-            """
-        )
+            """)
     else:
         assert False
 
@@ -104,44 +96,36 @@ def test_call_3_args(isa, file_format):
 
     target = (isa, file_format)
     if target == (gtirb.Module.ISA.IA32, gtirb.Module.FileFormat.PE):
-        assert remove_indentation(asm) == remove_indentation(
-            """
+        assert remove_indentation(asm) == remove_indentation("""
             push 3
             push 2
             push 1
             call foo
             add esp, 12
-            """
-        )
+            """)
     elif target == (gtirb.Module.ISA.X64, gtirb.Module.FileFormat.PE):
-        assert remove_indentation(asm) == remove_indentation(
-            """
+        assert remove_indentation(asm) == remove_indentation("""
             mov R8, 3
             mov RDX, 2
             mov RCX, 1
             sub rsp, 32
             call foo
             add rsp, 32
-            """
-        )
+            """)
     elif target == (gtirb.Module.ISA.X64, gtirb.Module.FileFormat.ELF):
-        assert remove_indentation(asm) == remove_indentation(
-            """
+        assert remove_indentation(asm) == remove_indentation("""
             mov RDX, 3
             mov RSI, 2
             mov RDI, 1
             call foo
-            """
-        )
+            """)
     elif target == (gtirb.Module.ISA.ARM64, gtirb.Module.FileFormat.ELF):
-        assert remove_indentation(asm) == remove_indentation(
-            """
+        assert remove_indentation(asm) == remove_indentation("""
             mov x2, #0x3
             mov x1, #0x2
             mov x0, #0x1
             bl foo
-            """
-        )
+            """)
     else:
         assert False
 
@@ -156,8 +140,7 @@ def test_call_11_args(isa, file_format):
 
     target = (isa, file_format)
     if target == (gtirb.Module.ISA.IA32, gtirb.Module.FileFormat.PE):
-        assert remove_indentation(asm) == remove_indentation(
-            """
+        assert remove_indentation(asm) == remove_indentation("""
             push 11
             push 10
             push 9
@@ -171,11 +154,9 @@ def test_call_11_args(isa, file_format):
             push 1
             call foo
             add esp, 44
-            """
-        )
+            """)
     elif target == (gtirb.Module.ISA.X64, gtirb.Module.FileFormat.PE):
-        assert remove_indentation(asm) == remove_indentation(
-            """
+        assert remove_indentation(asm) == remove_indentation("""
             sub rsp, 8
             push 11
             push 10
@@ -191,11 +172,9 @@ def test_call_11_args(isa, file_format):
             sub rsp, 32
             call foo
             add rsp, 96
-            """
-        )
+            """)
     elif target == (gtirb.Module.ISA.X64, gtirb.Module.FileFormat.ELF):
-        assert remove_indentation(asm) == remove_indentation(
-            """
+        assert remove_indentation(asm) == remove_indentation("""
             sub rsp, 8
             push 11
             push 10
@@ -210,11 +189,9 @@ def test_call_11_args(isa, file_format):
             mov RDI, 1
             call foo
             add rsp, 48
-            """
-        )
+            """)
     elif target == (gtirb.Module.ISA.ARM64, gtirb.Module.FileFormat.ELF):
-        assert remove_indentation(asm) == remove_indentation(
-            """
+        assert remove_indentation(asm) == remove_indentation("""
             sub sp, sp, #32
             mov x0, #0xb
             str x0, [sp, #16]
@@ -232,8 +209,7 @@ def test_call_11_args(isa, file_format):
             mov x0, #0x1
             bl foo
             add sp, sp, #32
-            """
-        )
+            """)
     else:
         assert False
 
@@ -248,37 +224,29 @@ def test_call_symbol_arg(isa, file_format):
 
     target = (isa, file_format)
     if target == (gtirb.Module.ISA.IA32, gtirb.Module.FileFormat.PE):
-        assert remove_indentation(asm) == remove_indentation(
-            """
+        assert remove_indentation(asm) == remove_indentation("""
             push foo
             call foo
             add esp, 4
-            """
-        )
+            """)
     elif target == (gtirb.Module.ISA.X64, gtirb.Module.FileFormat.PE):
-        assert remove_indentation(asm) == remove_indentation(
-            """
+        assert remove_indentation(asm) == remove_indentation("""
             mov RCX, foo
             sub rsp, 32
             call foo
             add rsp, 32
-            """
-        )
+            """)
     elif target == (gtirb.Module.ISA.X64, gtirb.Module.FileFormat.ELF):
-        assert remove_indentation(asm) == remove_indentation(
-            """
+        assert remove_indentation(asm) == remove_indentation("""
             mov RDI, foo[rip]
             call foo
-            """
-        )
+            """)
     elif target == (gtirb.Module.ISA.ARM64, gtirb.Module.FileFormat.ELF):
-        assert remove_indentation(asm) == remove_indentation(
-            """
+        assert remove_indentation(asm) == remove_indentation("""
             adrp x0, foo
             add x0, x0, #:lo12:foo
             bl foo
-            """
-        )
+            """)
     else:
         assert False
 
@@ -292,13 +260,11 @@ def test_x64_stack_align():
     patch = CallPatch(sym, align_stack=False)
     asm = patch.get_asm(create_mock_context(m, stack_adjustment=8))
 
-    assert remove_indentation(asm) == remove_indentation(
-        """
+    assert remove_indentation(asm) == remove_indentation("""
         sub rsp, 8
         call foo
         add rsp, 8
-        """
-    )
+        """)
 
 
 @pytest.mark.parametrize("isa,file_format", call_patch_targets())
@@ -322,12 +288,10 @@ def test_call_big_imm_arm64():
     patch = CallPatch(sym, args=(0xDEADBEEFFEEDFACE,))
     asm = patch.get_asm(create_mock_context(m))
 
-    assert remove_indentation(asm) == remove_indentation(
-        """
+    assert remove_indentation(asm) == remove_indentation("""
         movz x0, #0xface
         movk x0, #0xfeed, lsl #16
         movk x0, #0xbeef, lsl #32
         movk x0, #0xdead, lsl #48
         bl foo
-        """
-    )
+        """)

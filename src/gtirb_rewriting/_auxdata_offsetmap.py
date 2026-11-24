@@ -32,7 +32,7 @@ from ._auxdata import ContainerT, DataT, TableDefinition
 
 
 def _make_offsetmap_table(
-    table: TableDefinition[ContainerT, Dict[gtirb.Offset, DataT]]
+    table: TableDefinition[ContainerT, Dict[gtirb.Offset, DataT]],
 ) -> TableDefinition[ContainerT, OffsetMapping[DataT]]:
     """
     Creates a table definition that will ensure that the table data is an

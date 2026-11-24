@@ -68,12 +68,12 @@ def test_delete_symbol(file_format: gtirb.Module.FileFormat, force: bool):
     ir, m = create_test_module(file_format, gtirb.Module.ISA.X64)
     _, bi = add_text_section(m, address=0x1000)
 
-    b1 = add_code_block(bi, b"\x0F\x0B")
+    b1 = add_code_block(bi, b"\x0f\x0b")
     foo_sym = add_symbol(m, "foo", b1)
     add_function(m, foo_sym, b1)
 
     b2 = add_code_block(
-        bi, b"\xE8\x00\x00\x00\x00", {(1, 4): gtirb.SymAddrConst(0, foo_sym)}
+        bi, b"\xe8\x00\x00\x00\x00", {(1, 4): gtirb.SymAddrConst(0, foo_sym)}
     )
     bar_sym = add_symbol(m, "bar", b2)
     bar_uuid = add_function(m, bar_sym, b2)

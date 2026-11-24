@@ -238,9 +238,7 @@ elf_symbol_versions = define_table(
             mapping<string, mapping<uint16_t, string>>,
             mapping<UUID, tuple<uint16_t, bool>>
         >
-    """.translate(
-        str.maketrans("", "", string.whitespace)
-    ),
+    """.translate(str.maketrans("", "", string.whitespace)),
     Tuple[
         Dict[int, Tuple[List[str], int]],
         Dict[str, Dict[int, str]],
