@@ -147,9 +147,13 @@ class AssemblerError(Exception):
         lineno: Optional[int] = None,
         offset: Optional[int] = None,
     ):
-        super().__init__(message)
+        super().__init__(message, lineno, offset)
+        self.message = message
         self.lineno = lineno
         self.offset = offset
+
+    def __str__(self) -> str:
+        return self.message
 
     @classmethod
     def _make(
