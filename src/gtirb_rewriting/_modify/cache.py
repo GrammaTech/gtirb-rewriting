@@ -31,7 +31,7 @@ import functools
 import logging
 import operator
 import uuid
-from collections.abc import Iterable, Iterator
+from collections.abc import Generator, Iterable, Iterator
 from typing import cast
 
 import gtirb
@@ -121,7 +121,7 @@ class ReturnEdgeCache(gtirb.CFG):
 
 
 @contextlib.contextmanager
-def make_return_cache(ir: gtirb.IR) -> Iterator[ReturnEdgeCache]:
+def make_return_cache(ir: gtirb.IR) -> Generator[ReturnEdgeCache, None, None]:
     def _weak_cfg_hash(cfg: gtirb.CFG):
         # This is meant to be a quick and dirty hash of the CFG to detect
         # modifications.
@@ -462,7 +462,7 @@ class ModifyCache:
 @contextlib.contextmanager
 def make_modify_cache(
     module: gtirb.Module, functions: Iterable[gtirb_functions.Function]
-) -> Iterator[ModifyCache]:
+) -> Generator[ModifyCache, None, None]:
     """Make a ModifyCache with a temporary ReturnCache and ReferenceCahe."""
     assert module.ir
     with make_return_cache(module.ir) as return_cache:

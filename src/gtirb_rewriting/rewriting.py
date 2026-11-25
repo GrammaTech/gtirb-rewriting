@@ -27,7 +27,7 @@ import pathlib
 import uuid
 import warnings
 from collections import defaultdict
-from collections.abc import Callable, Iterable, Iterator, Sequence
+from collections.abc import Callable, Generator, Iterable, Sequence
 from typing import (
     NamedTuple,
     overload,
@@ -311,7 +311,7 @@ class RewritingContext:
     @contextlib.contextmanager
     def _log_patch_changes(
         self, patch: Patch | bytes, block: gtirb.ByteBlock, offset: int
-    ) -> Iterator[None]:
+    ) -> Generator[None, None, None]:
         """
         Log before/after state when applying a patch.
         """

@@ -20,7 +20,7 @@
 # reflect the position or policy of the Government and no official
 # endorsement should be inferred.
 import contextlib
-from collections.abc import Iterator
+from collections.abc import Generator
 
 import gtirb
 from gtirb_layout import (
@@ -35,7 +35,9 @@ from .intervalutils import join_byte_intervals, split_byte_interval
 
 
 @contextlib.contextmanager
-def prepare_for_rewriting(module: gtirb.Module, nop: bytes) -> Iterator[None]:
+def prepare_for_rewriting(
+    module: gtirb.Module, nop: bytes
+) -> Generator[None, None, None]:
     """Pre-compute data structure to accelerate rewriting."""
 
     if is_module_layout_required(module):
