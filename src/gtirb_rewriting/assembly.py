@@ -21,7 +21,6 @@
 # endorsement should be inferred.
 
 import dataclasses
-from typing import Dict, Set
 
 import mcasm
 
@@ -46,7 +45,7 @@ class Constraints:
     Does the assembly clobber the flags register?
     """
 
-    clobbers_registers: Set[str] = dataclasses.field(default_factory=set)
+    clobbers_registers: set[str] = dataclasses.field(default_factory=set)
     """
     The general purpose registers that the assembly clobbers.
     """
@@ -62,7 +61,7 @@ class Constraints:
     get_asm method.
     """
 
-    reads_registers: Set[str] = dataclasses.field(default_factory=set)
+    reads_registers: set[str] = dataclasses.field(default_factory=set)
     """
     Set of registers that are read from incoming instructions. These will not
     be counted as clobbered registers, and will not be allocated as scratch
@@ -91,7 +90,7 @@ class Register:
     requesting scratch registers in their constraints.
     """
 
-    def __init__(self, sizes: Dict[str, str], default_size: str):
+    def __init__(self, sizes: dict[str, str], default_size: str):
         self.sizes = sizes
         self.default_size = default_size
 

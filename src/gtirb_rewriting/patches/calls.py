@@ -20,7 +20,7 @@
 # reflect the position or policy of the Government and no official
 # endorsement should be inferred.
 import dataclasses
-from typing import Callable, Iterable, Iterator, List, Optional, Union
+from collections.abc import Callable, Iterable, Iterator
 
 import gtirb
 import more_itertools
@@ -37,17 +37,16 @@ class CallPatch(Patch):
     Inserts a call to a function with literal arguments.
     """
 
-    ActualArgumentValue = Union[int, gtirb.Symbol]
-    ArgumentValue = Union[
-        Callable[[InsertionContext], "ActualArgumentValue"],
-        "ActualArgumentValue",
-    ]
+    ActualArgumentValue = int | gtirb.Symbol
+    ArgumentValue = (
+        Callable[[InsertionContext], ActualArgumentValue] | ActualArgumentValue
+    )
 
     def __init__(
         self,
         sym: gtirb.Symbol,
         args: Iterable["ArgumentValue"] = (),
-        conv: Optional[CallingConventionDesc] = None,
+        conv: CallingConventionDesc | None = None,
         **constraint_kwargs,
     ):
         """
@@ -86,7 +85,7 @@ class _CallPatchImpl:
     @dataclasses.dataclass
     class _PassedArg:
         value: "CallPatch.ArgumentValue"
-        reg: Optional[str]
+        reg: str | None
 
     def __init__(
         self,
@@ -114,7 +113,7 @@ class _CallPatchImpl:
         self,
         conv: CallingConventionDesc,
         args: Iterable["CallPatch.ArgumentValue"],
-    ) -> List["_PassedArg"]:
+    ) -> list[_PassedArg]:
         """
         Assigns arguments to registers (or the stack).
         """

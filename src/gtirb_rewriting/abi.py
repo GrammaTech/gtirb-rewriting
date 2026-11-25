@@ -21,12 +21,13 @@
 # endorsement should be inferred.
 import dataclasses
 import logging
+from collections.abc import Iterable
 from enum import Enum, auto
-from typing import Dict, Iterable, List, Optional, Set, Tuple
+from typing import Literal
 
 import gtirb
 import more_itertools
-from typing_extensions import Literal, Protocol
+from typing_extensions import Protocol
 
 from . import _auxdata
 from .assembly import Constraints, Register, _AsmSnippet
@@ -49,7 +50,7 @@ class CallingConventionDesc:
     Describes an ABI's calling convention.
     """
 
-    registers: Tuple[str, ...]
+    registers: tuple[str, ...]
     """
     Registers used for passing integer or pointer-like values, in the
     order they are to be used. Any remaining arguments will be passed on
@@ -98,18 +99,18 @@ class _SymExprAttributeRule:
         The access is caused by a reference in a data block.
         """
 
-    internal_attrs: Set[gtirb.SymbolicExpression.Attribute]
+    internal_attrs: set[gtirb.SymbolicExpression.Attribute]
     """
     The attributes for a symbolic expression targeting an internal symbol.
     """
 
-    external_attrs: Set[gtirb.SymbolicExpression.Attribute]
+    external_attrs: set[gtirb.SymbolicExpression.Attribute]
     """
     The attributes for a symbolic expression targetting an external
     (undefined) symbol.
     """
 
-    access_types: Set["_SymExprAttributeRule.AccessType"] = dataclasses.field(
+    access_types: set[AccessType] = dataclasses.field(
         default_factory=lambda: set(_SymExprAttributeRule.AccessType)
     )
     """
@@ -118,7 +119,7 @@ class _SymExprAttributeRule:
 
     def get_relevant_attrs(
         self, internal: bool
-    ) -> Set[gtirb.SymbolicExpression.Attribute]:
+    ) -> set[gtirb.SymbolicExpression.Attribute]:
         return self.internal_attrs if internal else self.external_attrs
 
 
@@ -128,18 +129,18 @@ class _PatchRegisterAllocation:
     The register allocation for a patch.
     """
 
-    clobbered_registers: List[Register]
+    clobbered_registers: list[Register]
     """
     All general purpose registers that might be clobbered and need to be
     preserved. This includes the scratch registers.
     """
 
-    scratch_registers: List[Register]
+    scratch_registers: list[Register]
     """
     The registers that need to be pass to the patch as scratch registers.
     """
 
-    available_registers: List[Register]
+    available_registers: list[Register]
     """
     Any remaining general purpose registers that have not been allocated.
     """
@@ -152,7 +153,7 @@ class ABI:
     """
 
     def __init__(self) -> None:
-        self._register_map: Dict[str, Register] = {}
+        self._register_map: dict[str, Register] = {}
         for reg in self.all_registers():
             for name in reg.sizes.values():
                 self._register_map[name.lower()] = reg
@@ -177,7 +178,7 @@ class ABI:
         Allocates registers to satisfy a patch's constraints.
         """
         available_scratch_registers = list(self._scratch_registers())
-        clobbered_registers: Set[Register] = set()
+        clobbered_registers: set[Register] = set()
 
         for clobber in constraints.clobbers_registers:
             reg = self.get_register(clobber)
@@ -217,7 +218,7 @@ class ABI:
         constraints: Constraints,
         register_use: _PatchRegisterAllocation,
         is_leaf_function: bool,
-    ) -> Tuple[Iterable[_AsmSnippet], Iterable[_AsmSnippet], Optional[int]]:
+    ) -> tuple[Iterable[_AsmSnippet], Iterable[_AsmSnippet], int | None]:
         """
         Creates the prologue and epilogue needed to be able to insert a patch.
         :param constraints: The patch's constraints.
@@ -229,7 +230,7 @@ class ABI:
         """
         raise NotImplementedError
 
-    def _scratch_registers(self) -> List[Register]:
+    def _scratch_registers(self) -> list[Register]:
         return self.all_registers()
 
     def get_register(self, name: str) -> Register:
@@ -238,7 +239,7 @@ class ABI:
         """
         return self._register_map[name.lower()]
 
-    def all_registers(self) -> List[Register]:
+    def all_registers(self) -> list[Register]:
         """
         Returns all general-purpose registers for the ISA.
         """
@@ -250,7 +251,7 @@ class ABI:
         """
         raise NotImplementedError
 
-    def caller_saved_registers(self) -> Set[Register]:
+    def caller_saved_registers(self) -> set[Register]:
         """
         Returns the registers that need to be saved by the caller if it wants
         the values preserved across the call.
@@ -304,7 +305,7 @@ class ABI:
 
     def default_cfi_initial_directives(
         self,
-    ) -> List[_auxdata.CFIDirectiveType]:
+    ) -> list[_auxdata.CFIDirectiveType]:
         """
         The CFI directives that the assembler implicitly emits for a
         `.cfi_startproc` without the `simple` argument, describing the
@@ -324,11 +325,11 @@ class _IA32(ABI):
         constraints: Constraints,
         register_use: _PatchRegisterAllocation,
         is_leaf_function: bool,
-    ) -> Tuple[Iterable[_AsmSnippet], Iterable[_AsmSnippet], Optional[int]]:
+    ) -> tuple[Iterable[_AsmSnippet], Iterable[_AsmSnippet], int | None]:
         assert not self.red_zone_size()
 
-        prologue: List[_AsmSnippet] = []
-        epilogue: List[_AsmSnippet] = []
+        prologue: list[_AsmSnippet] = []
+        epilogue: list[_AsmSnippet] = []
         stack_adjustment = 0
         knows_stack_adjustment = True
 
@@ -367,7 +368,7 @@ class _IA32(ABI):
             stack_adjustment if knows_stack_adjustment else None,
         )
 
-    def all_registers(self) -> List[Register]:
+    def all_registers(self) -> list[Register]:
         return [
             Register(
                 {"8l": "al", "8h": "ah", "16": "ax", "32": "eax"},
@@ -403,7 +404,7 @@ class _IA32(ABI):
 
 
 class _IA32_PE(_IA32):
-    def caller_saved_registers(self) -> Set[Register]:
+    def caller_saved_registers(self) -> set[Register]:
         return {self.get_register(name) for name in ("EAX", "ECX", "EDX")}
 
     def calling_convention(self) -> CallingConventionDesc:
@@ -424,9 +425,9 @@ class _X86_64(ABI):
         constraints: Constraints,
         register_use: _PatchRegisterAllocation,
         is_leaf_function: bool,
-    ) -> Tuple[Iterable[_AsmSnippet], Iterable[_AsmSnippet], Optional[int]]:
-        prologue: List[_AsmSnippet] = []
-        epilogue: List[_AsmSnippet] = []
+    ) -> tuple[Iterable[_AsmSnippet], Iterable[_AsmSnippet], int | None]:
+        prologue: list[_AsmSnippet] = []
+        epilogue: list[_AsmSnippet] = []
         stack_adjustment = 0
         knows_stack_adjustment = True
 
@@ -474,7 +475,7 @@ class _X86_64(ABI):
             stack_adjustment if knows_stack_adjustment else None,
         )
 
-    def all_registers(self) -> List[Register]:
+    def all_registers(self) -> list[Register]:
         return [
             Register(
                 {"8l": "al", "8h": "ah", "16": "ax", "32": "eax", "64": "rax"},
@@ -538,7 +539,7 @@ class _X86_64(ABI):
 
 
 class _X86_64_PE(_X86_64):
-    def caller_saved_registers(self) -> Set[Register]:
+    def caller_saved_registers(self) -> set[Register]:
         return {
             self.get_register(name)
             for name in ("RAX", "RCX", "RDX", "R8", "R9", "R10", "R11")
@@ -557,7 +558,7 @@ class _X86_64_PE(_X86_64):
 
 
 class _X86_64_ELF(_X86_64):
-    def caller_saved_registers(self) -> Set[Register]:
+    def caller_saved_registers(self) -> set[Register]:
         return {
             self.get_register(name)
             for name in (
@@ -591,7 +592,7 @@ class _X86_64_ELF(_X86_64):
 
     def default_cfi_initial_directives(
         self,
-    ) -> List[_auxdata.CFIDirectiveType]:
+    ) -> list[_auxdata.CFIDirectiveType]:
         # CFA = rsp + 8, return address (rip) at CFA - 8.
         return [
             (".cfi_def_cfa", [7, 8], _auxdata.NULL_UUID),
@@ -640,9 +641,9 @@ class _ARM64_ELF(ABI):
         constraints: Constraints,
         register_use: _PatchRegisterAllocation,
         is_leaf_function: bool,
-    ) -> Tuple[Iterable[_AsmSnippet], Iterable[_AsmSnippet], Optional[int]]:
-        prologue: List[_AsmSnippet] = []
-        epilogue: List[_AsmSnippet] = []
+    ) -> tuple[Iterable[_AsmSnippet], Iterable[_AsmSnippet], int | None]:
+        prologue: list[_AsmSnippet] = []
+        epilogue: list[_AsmSnippet] = []
         stack_adjustment = 0
 
         if constraints.align_stack:
@@ -699,7 +700,7 @@ class _ARM64_ELF(ABI):
     def _inclusive_range(self, start: int, end: int) -> Iterable[int]:
         return range(start, end + 1)
 
-    def _scratch_registers(self) -> List[Register]:
+    def _scratch_registers(self) -> list[Register]:
         # We don't consider x16, x17, and x18 as scratch registers because
         # they may be used for a specific purpose by the platform ABI. x29 and
         # x30 are used for the frame pointer and link register.
@@ -709,7 +710,7 @@ class _ARM64_ELF(ABI):
             if reg.name not in ("x16", "x17", "x18", "x29", "x30")
         ]
 
-    def all_registers(self) -> List[Register]:
+    def all_registers(self) -> list[Register]:
         results = [
             Register({"64": f"x{i}", "32": f"w{i}"}, "64")
             for i in self._inclusive_range(0, 28)
@@ -721,7 +722,7 @@ class _ARM64_ELF(ABI):
     def nop(self) -> bytes:
         return b"\x1f\x20\x03\xd5"
 
-    def caller_saved_registers(self) -> Set[Register]:
+    def caller_saved_registers(self) -> set[Register]:
         results = {
             self.get_register(f"x{i}") for i in self._inclusive_range(0, 15)
         }
@@ -751,7 +752,7 @@ class _ARM64_ELF(ABI):
 
     def default_cfi_initial_directives(
         self,
-    ) -> List[_auxdata.CFIDirectiveType]:
+    ) -> list[_auxdata.CFIDirectiveType]:
         # CFA = sp + 0.
         return [(".cfi_def_cfa", [31, 0], _auxdata.NULL_UUID)]
 
@@ -786,9 +787,9 @@ class _MIPS32_ELF(ABI):
         constraints: Constraints,
         register_use: _PatchRegisterAllocation,
         is_leaf_function: bool,
-    ) -> Tuple[Iterable[_AsmSnippet], Iterable[_AsmSnippet], Optional[int]]:
-        prologue: List[_AsmSnippet] = []
-        epilogue: List[_AsmSnippet] = []
+    ) -> tuple[Iterable[_AsmSnippet], Iterable[_AsmSnippet], int | None]:
+        prologue: list[_AsmSnippet] = []
+        epilogue: list[_AsmSnippet] = []
         stack_adjustment = 0
 
         if constraints.align_stack:
@@ -812,7 +813,7 @@ class _MIPS32_ELF(ABI):
     def _inclusive_range(self, start: int, end: int) -> Iterable[int]:
         return range(start, end + 1)
 
-    def _scratch_registers(self) -> List[Register]:
+    def _scratch_registers(self) -> list[Register]:
         # $t0-$t8 temporaries (caller-saved: don't survive function calls)
         # Exclude $t9 since has a special role upon function entry and when
         # calling other functions.
@@ -821,7 +822,7 @@ class _MIPS32_ELF(ABI):
             self.get_register(f"t{i}") for i in self._inclusive_range(0, 7)
         ]
 
-    def all_registers(self) -> List[Register]:
+    def all_registers(self) -> list[Register]:
         results = [
             Register({"32": f"t{i}"}, "32")
             for i in self._inclusive_range(0, 9)
@@ -852,7 +853,7 @@ class _MIPS32_ELF(ABI):
     def nop(self) -> bytes:
         return b"\x00\x00\x00\x00"
 
-    def caller_saved_registers(self) -> Set[Register]:
+    def caller_saved_registers(self) -> set[Register]:
         # Temporary regsiters ($t0=$t9)
         results = {
             self.get_register(f"t{i}") for i in self._inclusive_range(0, 9)
@@ -888,7 +889,7 @@ class _MIPS32_ELF(ABI):
 
     def default_cfi_initial_directives(
         self,
-    ) -> List[_auxdata.CFIDirectiveType]:
+    ) -> list[_auxdata.CFIDirectiveType]:
         # CFA = sp + 0 (the assemblers emit this as def_cfa_register sp).
         return [(".cfi_def_cfa", [29, 0], _auxdata.NULL_UUID)]
 
@@ -898,7 +899,7 @@ class _MIPS32_ELF(ABI):
         return ()
 
 
-_ABIS: Dict[Tuple[gtirb.Module.ISA, gtirb.Module.FileFormat], ABI] = {
+_ABIS: dict[tuple[gtirb.Module.ISA, gtirb.Module.FileFormat], ABI] = {
     (gtirb.Module.ISA.X64, gtirb.Module.FileFormat.PE): _X86_64_PE(),
     (gtirb.Module.ISA.X64, gtirb.Module.FileFormat.ELF): _X86_64_ELF(),
     (gtirb.Module.ISA.IA32, gtirb.Module.FileFormat.PE): _IA32_PE(),

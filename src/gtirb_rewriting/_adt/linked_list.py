@@ -20,7 +20,7 @@
 # reflect the position or policy of the Government and no official
 # endorsement should be inferred.
 
-from typing import Generic, Optional, TypeVar
+from typing import Generic, TypeVar
 
 ValueT = TypeVar("ValueT")
 
@@ -38,11 +38,11 @@ class LinkedListNode(Generic[ValueT]):
         self.__next = None
 
     @property
-    def next(self) -> Optional["LinkedListNode[ValueT]"]:
+    def next(self) -> "LinkedListNode[ValueT] | None":
         return self.__next
 
     @property
-    def prev(self) -> Optional["LinkedListNode[ValueT]"]:
+    def prev(self) -> "LinkedListNode[ValueT] | None":
         return self.__prev
 
     def insert_node_after(self, node: "LinkedListNode[ValueT]") -> None:

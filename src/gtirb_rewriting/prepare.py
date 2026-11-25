@@ -20,7 +20,7 @@
 # reflect the position or policy of the Government and no official
 # endorsement should be inferred.
 import contextlib
-from typing import Iterator
+from collections.abc import Iterator
 
 import gtirb
 from gtirb_layout import (

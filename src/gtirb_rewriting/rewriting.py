@@ -27,17 +27,9 @@ import pathlib
 import uuid
 import warnings
 from collections import defaultdict
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from typing import (
-    Callable,
-    Dict,
-    Iterable,
-    Iterator,
-    List,
     NamedTuple,
-    Optional,
-    Sequence,
-    Tuple,
-    Union,
     overload,
 )
 
@@ -90,7 +82,7 @@ class _Modification:
 
 @dataclasses.dataclass
 class _InsertionOrReplacement(_Modification):
-    patch: Union[Patch, bytes]
+    patch: Patch | bytes
 
 
 @dataclasses.dataclass
@@ -111,8 +103,8 @@ class _ModificationStore:
     """
 
     def __init__(self):
-        self._scope_changes: List[_Modification] = []
-        self._block_changes: Dict[gtirb.ByteBlock, List[_Modification]] = (
+        self._scope_changes: list[_Modification] = []
+        self._block_changes: dict[gtirb.ByteBlock, list[_Modification]] = (
             defaultdict(list)
         )
 
@@ -132,8 +124,8 @@ class _ModificationStore:
         self,
         module: gtirb.Module,
         block: gtirb.ByteBlock,
-        func: Optional[gtirb_functions.Function],
-    ) -> List[_Modification]:
+        func: gtirb_functions.Function | None,
+    ) -> list[_Modification]:
         """
         Finds all modifications that apply to a given block.
         """
@@ -154,7 +146,7 @@ class _ModificationStore:
         block: gtirb.ByteBlock,
         decoder: GtirbInstructionDecoder,
         modifications: Iterable[_Modification],
-    ) -> List[Tuple[_Modification, int]]:
+    ) -> list[tuple[_Modification, int]]:
         """
         Determines the concrete offsets into the block that each modification
         should be applied. The returned list will be in the order that the
@@ -171,7 +163,7 @@ class _ModificationStore:
         # Determine the insertion location for each patch.
         # TODO: This is where bubbling will get hooked in, but for now
         #       always insert at the first potential offset.
-        modifications_and_offsets: List[Tuple[_Modification, int]] = []
+        modifications_and_offsets: list[tuple[_Modification, int]] = []
         for modification in modifications:
             offset = next(
                 modification.scope._potential_offsets(block, instructions)
@@ -200,7 +192,7 @@ class _CFIProcedureTracker:
     """
 
     def __init__(
-        self, module: gtirb.Module, sorted_blocks: List[gtirb.ByteBlock]
+        self, module: gtirb.Module, sorted_blocks: list[gtirb.ByteBlock]
     ):
         self._tree = IntervalTree()
 
@@ -259,9 +251,9 @@ class RewritingContext:
         self._abi = ABI.get(module)
         self._modifications = _ModificationStore()
         self._modification_id = itertools.count()
-        self._function_insertions: List[_FunctionInsertion] = []
-        self._symbol_retargets: Dict[gtirb.Symbol, gtirb.Symbol] = {}
-        self._symbol_deletions: Dict[gtirb.Symbol, SymbolDeletionOptions] = {}
+        self._function_insertions: list[_FunctionInsertion] = []
+        self._symbol_retargets: dict[gtirb.Symbol, gtirb.Symbol] = {}
+        self._symbol_deletions: dict[gtirb.Symbol, SymbolDeletionOptions] = {}
         self._logger = logger
         self._patch_id = 0
         self._expensive_assertions = expensive_assertions
@@ -279,7 +271,7 @@ class RewritingContext:
             for edge in block.outgoing_edges
         )
 
-    def _update_leaf_functions(self) -> Dict[uuid.UUID, int]:
+    def _update_leaf_functions(self) -> dict[uuid.UUID, int]:
         """
         Updates the leafFunctions aux data table, creating it if needed, in
         order to track leaf functions across multiple rewritings (which may
@@ -318,7 +310,7 @@ class RewritingContext:
 
     @contextlib.contextmanager
     def _log_patch_changes(
-        self, patch: Union[Patch, bytes], block: gtirb.ByteBlock, offset: int
+        self, patch: Patch | bytes, block: gtirb.ByteBlock, offset: int
     ) -> Iterator[None]:
         """
         Log before/after state when applying a patch.
@@ -363,7 +355,7 @@ class RewritingContext:
         context: InsertionContext,
         *,
         implicit_cfi_procedure: bool = True,
-    ) -> Optional[Assembler.Result]:
+    ) -> Assembler.Result | None:
         """
         Invokes a patch at a concrete location and assembles it.
         :param patch: The patch to invoke.
@@ -484,10 +476,10 @@ class RewritingContext:
         block: gtirb.ByteBlock,
         offset: int,
         replacement_length: int,
-        patch: Union[Patch, bytes],
+        patch: Patch | bytes,
         context: InsertionContext,
         assembler_result: Assembler.Result,
-    ) -> Tuple[gtirb.ByteBlock, int]:
+    ) -> tuple[gtirb.ByteBlock, int]:
         """
         Invokes a patch at a concrete location and applies its results to the
         target module.
@@ -561,7 +553,7 @@ class RewritingContext:
         name: str,
         libname: str,
         preload: bool = False,
-        libpath: Union[str, pathlib.Path, None] = None,
+        libpath: str | pathlib.Path | None = None,
     ) -> gtirb.Symbol:
         """
         Gets a symbol by name, creating it as an extern symbol if it isn't
@@ -633,7 +625,7 @@ class RewritingContext:
         self,
         modify_cache: ModifyCache,
         modifications: Sequence[_Modification],
-        func: Optional[gtirb_functions.Function],
+        func: gtirb_functions.Function | None,
         block: gtirb.ByteBlock,
         in_cfi_procedure: Callable[[int], bool],
     ) -> None:
@@ -885,7 +877,7 @@ class RewritingContext:
         self,
         block: gtirb.DataBlock,
         offset: int,
-        patch: Union[Patch, bytes],
+        patch: Patch | bytes,
     ) -> None:
         """
         Inserts a patch at a specific location in the binary.
@@ -951,7 +943,7 @@ class RewritingContext:
         block: gtirb.DataBlock,
         offset: int,
         length: int,
-        patch: Union[Patch, bytes],
+        patch: Patch | bytes,
     ) -> None:
         """
         Inserts a patch or bytes at a specific data block in the binary,
@@ -1005,7 +997,7 @@ class RewritingContext:
             block: gtirb.ByteBlock,
             offset: int,
             length: int,
-            patch: Union[Patch, bytes],
+            patch: Patch | bytes,
         ):
             warnings.warn(
                 "passing a function to replace_at is deprecated",

@@ -25,7 +25,7 @@ Split one block into two.
 """
 
 import logging
-from typing import Optional, Tuple, TypeVar
+from typing import TypeVar
 
 import gtirb
 from more_itertools import before_and_after
@@ -53,7 +53,7 @@ BlockT = TypeVar("BlockT", bound=gtirb.ByteBlock)
 
 def split_block(
     cache: ModifyCache, block: BlockT, offset: int
-) -> Tuple[BlockT, BlockT, Optional[gtirb.Edge]]:
+) -> tuple[BlockT, BlockT, gtirb.Edge | None]:
     """
     Splits a block in two at the requested offset.
     :param cache: The modify cache.

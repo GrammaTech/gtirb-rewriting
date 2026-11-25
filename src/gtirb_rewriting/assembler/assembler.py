@@ -26,24 +26,17 @@ import functools
 import itertools
 import warnings
 from collections import defaultdict
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from typing import (
     Any,
-    Callable,
-    DefaultDict,
-    Dict,
-    Iterator,
-    List,
-    Optional,
-    Set,
-    Tuple,
+    Concatenate,
     TypeVar,
-    Union,
 )
 
 import gtirb
 import mcasm
-from typing_extensions import Concatenate, ParamSpec, Self, override
+from typing_extensions import ParamSpec, Self, override
 
 import gtirb_rewriting._auxdata as _auxdata
 
@@ -76,17 +69,15 @@ class Diagnostic:
 
     kind: "Kind"
     message: str
-    lineno: Optional[int]
-    offset: Optional[int]
+    lineno: int | None
+    offset: int | None
 
     Kind = mcasm.mc.Diagnostic.Kind
 
 
 DiagnosticCallback = Callable[[Diagnostic], bool]
 
-_StreamerClass = TypeVar(
-    "_StreamerClass", bound=Union["_SymbolCreator", "_Streamer"]
-)
+_StreamerClass = TypeVar("_StreamerClass", bound="_SymbolCreator | _Streamer")
 _RetT = TypeVar("_RetT")
 _ParamsT = ParamSpec("_ParamsT")
 
@@ -139,8 +130,8 @@ class AssemblerError(Exception):
     def __init__(
         self,
         message: str,
-        lineno: Optional[int] = None,
-        offset: Optional[int] = None,
+        lineno: int | None = None,
+        offset: int | None = None,
     ):
         super().__init__(message, lineno, offset)
         self.message = message
@@ -151,9 +142,7 @@ class AssemblerError(Exception):
         return self.message
 
     @classmethod
-    def _make(
-        cls, message: str, loc: Optional[mcasm.mc.SourceLocation]
-    ) -> Self:
+    def _make(cls, message: str, loc: mcasm.mc.SourceLocation | None) -> Self:
         """
         Makes an instance of the requested error with the right location info.
         """
@@ -227,7 +216,7 @@ class Assembler:
 
         isa: gtirb.Module.ISA
         file_format: gtirb.Module.FileFormat
-        binary_type: List[str]
+        binary_type: list[str]
         is_elf_dynamic: bool
         symbol_lookup: Callable[[str], Iterator[gtirb.Symbol]] = _null_lookup
 
@@ -253,10 +242,10 @@ class Assembler:
 
     def __init__(
         self,
-        target: Union[gtirb.Module, Target],
+        target: gtirb.Module | Target,
         *,
-        diagnostic_callback: Optional[DiagnosticCallback] = None,
-        temp_symbol_suffix: Optional[str] = None,
+        diagnostic_callback: DiagnosticCallback | None = None,
+        temp_symbol_suffix: str | None = None,
         trivially_unreachable: bool = False,
         allow_undef_symbols: bool = False,
         implicit_cfi_procedure: bool = False,
@@ -332,12 +321,12 @@ class Assembler:
 
         return not self._state.had_error
 
-    def _make_referent_index(self) -> Dict[gtirb.Block, Set[gtirb.Symbol]]:
+    def _make_referent_index(self) -> dict[gtirb.Block, set[gtirb.Symbol]]:
         """
         Creates a map of blocks to their symbols.
         """
 
-        result: Dict[gtirb.Block, Set[gtirb.Symbol]] = defaultdict(set)
+        result: dict[gtirb.Block, set[gtirb.Symbol]] = defaultdict(set)
         for sym in self._state.local_symbols.values():
             if sym.referent:
                 result[sym.referent].add(sym)
@@ -346,8 +335,8 @@ class Assembler:
 
     def _make_cfi_index(
         self,
-    ) -> Dict[gtirb.Block, IdentitySet["Assembler.Result.CFIProcedure"]]:
-        result: Dict[
+    ) -> dict[gtirb.Block, IdentitySet["Assembler.Result.CFIProcedure"]]:
+        result: dict[
             gtirb.Block, IdentitySet[Assembler.Result.CFIProcedure]
         ] = defaultdict(IdentitySet[Assembler.Result.CFIProcedure])
         for sect in self._state.sections.values():
@@ -359,7 +348,7 @@ class Assembler:
 
     def _replace_symbol_referents(
         self,
-        index: Dict[gtirb.Block, Set[gtirb.Symbol]],
+        index: dict[gtirb.Block, set[gtirb.Symbol]],
         old_block: gtirb.Block,
         new_block: gtirb.Block,
         make_at_end: bool = False,
@@ -377,7 +366,7 @@ class Assembler:
 
     def _replace_cfi_referents(
         self,
-        index: Dict[gtirb.Block, IdentitySet["Assembler.Result.CFIProcedure"]],
+        index: dict[gtirb.Block, IdentitySet["Assembler.Result.CFIProcedure"]],
         old_block: gtirb.Block,
         new_block: gtirb.Block,
     ) -> None:
@@ -395,8 +384,8 @@ class Assembler:
     def _remove_empty_blocks(
         self,
         section: "Assembler.Result.Section",
-        symbol_index: Dict[gtirb.Block, Set[gtirb.Symbol]],
-        cfi_index: Dict[
+        symbol_index: dict[gtirb.Block, set[gtirb.Symbol]],
+        cfi_index: dict[
             gtirb.Block, IdentitySet["Assembler.Result.CFIProcedure"]
         ],
     ) -> None:
@@ -409,7 +398,7 @@ class Assembler:
                 ud2
         """
 
-        final_blocks: List[gtirb.ByteBlock] = []
+        final_blocks: list[gtirb.ByteBlock] = []
         for _, group in itertools.groupby(
             section.blocks, key=lambda b: b.offset
         ):
@@ -464,8 +453,8 @@ class Assembler:
     def _convert_data_blocks(
         self,
         section: "Assembler.Result.Section",
-        symbol_index: Dict[gtirb.Block, Set[gtirb.Symbol]],
-        cfi_index: Dict[
+        symbol_index: dict[gtirb.Block, set[gtirb.Symbol]],
+        cfi_index: dict[
             gtirb.Block, IdentitySet["Assembler.Result.CFIProcedure"]
         ],
     ) -> None:
@@ -534,8 +523,8 @@ class Assembler:
     def _remove_trailing_empty_block(
         self,
         section: "Assembler.Result.Section",
-        symbol_index: Dict[gtirb.Block, Set[gtirb.Symbol]],
-        cfi_index: Dict[
+        symbol_index: dict[gtirb.Block, set[gtirb.Symbol]],
+        cfi_index: dict[
             gtirb.Block, IdentitySet["Assembler.Result.CFIProcedure"]
         ],
     ) -> None:
@@ -638,12 +627,12 @@ class Assembler:
 
         @dataclasses.dataclass
         class CFIProcedure:
-            personality: Optional["Assembler.Result.CFIPointer"] = None
-            lsda: Optional["Assembler.Result.CFIPointer"] = None
-            return_column: Optional[int] = None
-            start_offset: Optional[gtirb.Offset] = None
-            end_offset: Optional[gtirb.Offset] = None
-            instructions: OffsetMapping[List[CFIDirectiveType]] = (
+            personality: "Assembler.Result.CFIPointer | None" = None
+            lsda: "Assembler.Result.CFIPointer | None" = None
+            return_column: int | None = None
+            start_offset: gtirb.Offset | None = None
+            end_offset: gtirb.Offset | None = None
+            instructions: OffsetMapping[list[CFIDirectiveType]] = (
                 dataclasses.field(default_factory=OffsetMapping)
             )
             is_implicit: bool = False
@@ -693,7 +682,7 @@ class Assembler:
         class Section:
             name: str
 
-            flags: Set[gtirb.Section.Flag] = dataclasses.field(
+            flags: set[gtirb.Section.Flag] = dataclasses.field(
                 default_factory=set
             )
             """
@@ -705,7 +694,7 @@ class Assembler:
             The encoded bytes from assembling the patch.
             """
 
-            blocks: List[gtirb.ByteBlock] = dataclasses.field(
+            blocks: list[gtirb.ByteBlock] = dataclasses.field(
                 default_factory=list
             )
             """
@@ -713,7 +702,7 @@ class Assembler:
             most one empty block, which will be at the end of the list.
             """
 
-            symbolic_expressions: Dict[int, gtirb.SymbolicExpression] = (
+            symbolic_expressions: dict[int, gtirb.SymbolicExpression] = (
                 dataclasses.field(default_factory=dict)
             )
             """
@@ -721,7 +710,7 @@ class Assembler:
             `data`.
             """
 
-            symbolic_expression_sizes: Dict[int, int] = dataclasses.field(
+            symbolic_expression_sizes: dict[int, int] = dataclasses.field(
                 default_factory=dict
             )
             """
@@ -729,7 +718,7 @@ class Assembler:
             start of `data`.
             """
 
-            alignment: Dict[gtirb.ByteBlock, int] = dataclasses.field(
+            alignment: dict[gtirb.ByteBlock, int] = dataclasses.field(
                 default_factory=dict
             )
             """
@@ -750,7 +739,7 @@ class Assembler:
             PE this is IMAGE_SCN_* flags.
             """
 
-            block_types: Dict[gtirb.DataBlock, "Assembler.Result.DataType"] = (
+            block_types: dict[gtirb.DataBlock, "Assembler.Result.DataType"] = (
                 dataclasses.field(default_factory=dict)
             )
             """
@@ -764,7 +753,7 @@ class Assembler:
             A mapping of byte offset to the line of assembly that produced it.
             """
 
-            cfi_procedures: List["Assembler.Result.CFIProcedure"] = (
+            cfi_procedures: list["Assembler.Result.CFIProcedure"] = (
                 dataclasses.field(default_factory=list)
             )
             """
@@ -782,7 +771,7 @@ class Assembler:
         The target that this result was created for.
         """
 
-        sections: Dict[str, Section]
+        sections: dict[str, Section]
         """
         Sections in the patch. The first section will be the text section.
         """
@@ -792,17 +781,17 @@ class Assembler:
         The control flow graph for the patch.
         """
 
-        symbols: List[gtirb.Symbol] = dataclasses.field(default_factory=list)
+        symbols: list[gtirb.Symbol] = dataclasses.field(default_factory=list)
         """
         Symbols that were defined in the patch.
         """
 
-        proxies: Set[gtirb.ProxyBlock] = dataclasses.field(default_factory=set)
+        proxies: set[gtirb.ProxyBlock] = dataclasses.field(default_factory=set)
         """
         Proxy blocks that represent unknown targets.
         """
 
-        elf_symbol_attributes: Dict[gtirb.Symbol, ElfSymbolAttributes] = (
+        elf_symbol_attributes: dict[gtirb.Symbol, ElfSymbolAttributes] = (
             dataclasses.field(default_factory=dict)
         )
         """
@@ -817,7 +806,7 @@ class Assembler:
 
         def create_cfi_directives(
             self,
-        ) -> OffsetMapping[List[CFIDirectiveType]]:
+        ) -> OffsetMapping[list[CFIDirectiveType]]:
             """
             Creates the cfiDirectives aux data table for the result.
             """
@@ -839,32 +828,32 @@ class _State:
 
     target: Assembler.Target
     diagnostic_callback: DiagnosticCallback
-    temp_symbol_suffix: Optional[str]
+    temp_symbol_suffix: str | None
     trivially_unreachable: bool
     allow_undef_symbols: bool
     implicit_cfi_procedure: bool
     ignore_symver_directives: bool
     had_error: bool = False
     cfg: gtirb.CFG = dataclasses.field(default_factory=gtirb.CFG)
-    local_symbols: Dict[str, gtirb.Symbol] = dataclasses.field(
+    local_symbols: dict[str, gtirb.Symbol] = dataclasses.field(
         default_factory=dict
     )
-    proxies: Set[gtirb.ProxyBlock] = dataclasses.field(default_factory=set)
-    optional_current_section: Optional["Assembler.Result.Section"] = None
-    sections: Dict[str, "Assembler.Result.Section"] = dataclasses.field(
+    proxies: set[gtirb.ProxyBlock] = dataclasses.field(default_factory=set)
+    optional_current_section: Assembler.Result.Section | None = None
+    sections: dict[str, Assembler.Result.Section] = dataclasses.field(
         default_factory=dict
     )
-    blocks_with_code: Set[gtirb.ByteBlock] = dataclasses.field(
+    blocks_with_code: set[gtirb.ByteBlock] = dataclasses.field(
         default_factory=set
     )
-    elf_symbol_attributes: DefaultDict[
+    elf_symbol_attributes: defaultdict[
         gtirb.Symbol, "Assembler.Result.ElfSymbolAttributes"
     ] = dataclasses.field(
-        default_factory=lambda: DefaultDict[
+        default_factory=lambda: defaultdict[
             gtirb.Symbol, "Assembler.Result.ElfSymbolAttributes"
         ](Assembler.Result.ElfSymbolAttributes)
     )
-    block_types: Dict[gtirb.ByteBlock, "Assembler.Result.DataType"] = (
+    block_types: dict[gtirb.ByteBlock, Assembler.Result.DataType] = (
         dataclasses.field(default_factory=dict)
     )
 
@@ -875,7 +864,7 @@ class _State:
     @property
     def current_cfi_procedure(
         self,
-    ) -> Optional["Assembler.Result.CFIProcedure"]:
+    ) -> Assembler.Result.CFIProcedure | None:
         procs = self.current_section.cfi_procedures
         return procs[-1] if procs else None
 
@@ -975,9 +964,9 @@ class _Streamer(mcasm.Streamer):
     Handles streamer callbacks and generates GTIRB IR as needed.
     """
 
-    _ELF_VARIANT_KINDS: Dict[
+    _ELF_VARIANT_KINDS: dict[
         mcasm.mc.SymbolRefExpr.VariantKind,
-        Set[gtirb.SymbolicExpression.Attribute],
+        set[gtirb.SymbolicExpression.Attribute],
     ] = {
         mcasm.mc.SymbolRefExpr.VariantKind.PLT: {
             gtirb.SymbolicExpression.Attribute.PLT,
@@ -1081,7 +1070,7 @@ class _Streamer(mcasm.Streamer):
         self,
         state: mcasm.ParserState,
         section: mcasm.mc.Section,
-        subsection: Optional[mcasm.mc.Expr],
+        subsection: mcasm.mc.Expr | None,
     ) -> None:
         name = section.name
 
@@ -1089,7 +1078,7 @@ class _Streamer(mcasm.Streamer):
         # multiple times, so we don't need to do that here.
         result = self._state.sections.get(name)
         if not result:
-            flags: Set[gtirb.Section.Flag] = set()
+            flags: set[gtirb.Section.Flag] = set()
             image_flags = 0
             image_type = 0
 
@@ -1169,7 +1158,7 @@ class _Streamer(mcasm.Streamer):
         state: mcasm.ParserState,
         inst: mcasm.mc.Instruction,
         data: bytes,
-        fixups: List[mcasm.mc.Fixup],
+        fixups: list[mcasm.mc.Fixup],
     ) -> None:
         for fixup in fixups:
             pos = len(self._state.current_section.data) + fixup.offset
@@ -1257,7 +1246,7 @@ class _Streamer(mcasm.Streamer):
     def _emit_value_with_encoding(
         self,
         parser_state: mcasm.ParserState,
-        value: Union[mcasm.mc.Expr, bytes],
+        value: mcasm.mc.Expr | bytes,
         type: Assembler.Result.DataType,
     ) -> None:
         # gtirb can only apply an encoding to a data block, so we need for
@@ -1732,9 +1721,9 @@ class _Streamer(mcasm.Streamer):
         self,
         data: bytes,
         inst: mcasm.mc.Instruction,
-        fixups: List[mcasm.mc.Fixup],
+        fixups: list[mcasm.mc.Fixup],
         loc: mcasm.mc.SourceLocation,
-    ) -> Tuple[bool, gtirb.CfgNode]:
+    ) -> tuple[bool, gtirb.CfgNode]:
         """
         Resolves a call or branch instruction's target to a CFG node.
         """
@@ -1797,7 +1786,7 @@ class _Streamer(mcasm.Streamer):
         return next_block
 
     def _resolve_symbol(
-        self, sym: mcasm.mc.Symbol, loc: Optional[mcasm.mc.SourceLocation]
+        self, sym: mcasm.mc.Symbol, loc: mcasm.mc.SourceLocation | None
     ) -> gtirb.Symbol:
         gt_sym = self._symbol_lookup(sym.name)
 
@@ -1825,8 +1814,8 @@ class _Streamer(mcasm.Streamer):
         expr: mcasm.mc.SymbolRefExpr,
         sym: gtirb.Symbol,
         is_branch: bool,
-    ) -> Set[gtirb.SymbolicExpression.Attribute]:
-        attributes: Set[gtirb.SymbolicExpression.Attribute] = set()
+    ) -> set[gtirb.SymbolicExpression.Attribute]:
+        attributes: set[gtirb.SymbolicExpression.Attribute] = set()
         if expr.variant_kind != mcasm.mc.SymbolRefExpr.VariantKind.None_:
             variant_attrs = self._ELF_VARIANT_KINDS.get(expr.variant_kind)
             if variant_attrs is None:
@@ -1857,12 +1846,12 @@ class _Streamer(mcasm.Streamer):
         self,
         expr: mcasm.mc.Expr,
         is_branch: bool,
-        loc: Optional[mcasm.mc.SourceLocation] = None,
+        loc: mcasm.mc.SourceLocation | None = None,
     ) -> gtirb.SymbolicExpression:
         """
         Converts an MC expression to a GTIRB SymbolicExpression.
         """
-        attributes: Set[gtirb.SymbolicExpression.Attribute] = set()
+        attributes: set[gtirb.SymbolicExpression.Attribute] = set()
 
         if isinstance(expr, mcasm.mc.TargetExprAArch64):
             elfName = expr.variant_kind_name
@@ -1979,7 +1968,7 @@ class _Streamer(mcasm.Streamer):
 
         return self._mcexpr_to_symbolic_operand(expr, is_branch, loc)
 
-    def _symbol_lookup(self, name: str) -> Optional[gtirb.Symbol]:
+    def _symbol_lookup(self, name: str) -> gtirb.Symbol | None:
         """
         Looks up a symbol by name.
 

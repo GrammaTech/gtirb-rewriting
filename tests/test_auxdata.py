@@ -20,7 +20,6 @@
 # reflect the position or policy of the Government and no official
 # endorsement should be inferred.
 
-from typing import Dict
 
 import gtirb
 import pytest
@@ -46,7 +45,7 @@ def test_auxdata_simple():
     assert _auxdata.comments.container_type is gtirb.Module
     assert _auxdata.comments.name == "comments"
     assert _auxdata.comments.type_name == "mapping<Offset,string>"
-    assert _auxdata.comments.static_type == Dict[gtirb.Offset, str]
+    assert _auxdata.comments.static_type == dict[gtirb.Offset, str]
 
     assert not _auxdata.comments.exists(m)
 

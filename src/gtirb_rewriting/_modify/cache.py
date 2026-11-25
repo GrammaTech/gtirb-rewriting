@@ -31,7 +31,8 @@ import functools
 import logging
 import operator
 import uuid
-from typing import Dict, Iterable, Iterator, Optional, Set, Tuple, Union, cast
+from collections.abc import Iterable, Iterator
+from typing import cast
 
 import gtirb
 import gtirb_functions
@@ -57,10 +58,10 @@ class ReturnEdgeCache(gtirb.CFG):
     """
 
     def __init__(self, edges=None) -> None:
-        self._return_edges: Dict[gtirb.CfgNode, Set[gtirb.Edge]] = (
+        self._return_edges: dict[gtirb.CfgNode, set[gtirb.Edge]] = (
             collections.defaultdict(set)
         )
-        self._proxy_return_edges: Dict[gtirb.CfgNode, Set[gtirb.Edge]] = (
+        self._proxy_return_edges: dict[gtirb.CfgNode, set[gtirb.Edge]] = (
             collections.defaultdict(set)
         )
         super().__init__(edges)
@@ -98,7 +99,7 @@ class ReturnEdgeCache(gtirb.CFG):
         """
         return block in self._return_edges
 
-    def block_return_edges(self, block: gtirb.CodeBlock) -> Set[gtirb.Edge]:
+    def block_return_edges(self, block: gtirb.CodeBlock) -> set[gtirb.Edge]:
         """
         Gets the set of return edges for a block.
         """
@@ -109,7 +110,7 @@ class ReturnEdgeCache(gtirb.CFG):
 
     def block_proxy_return_edges(
         self, block: gtirb.CodeBlock
-    ) -> Set[gtirb.Edge]:
+    ) -> set[gtirb.Edge]:
         """
         Gets the set of return edges that target proxy blocks for a block.
         """
@@ -161,13 +162,13 @@ def make_return_cache(ir: gtirb.IR) -> Iterator[ReturnEdgeCache]:
 class RefNode:
     """A node in a ReferenceCache tree."""
 
-    parent: Union[gtirb.Block, "RefNode"]
+    parent: "gtirb.Block | RefNode"
     """The parent of this node, or the referent block if this is the root."""
 
-    symbols: Set[gtirb.Symbol] = dataclasses.field(default_factory=set)
+    symbols: set[gtirb.Symbol] = dataclasses.field(default_factory=set)
     """The indirect symbols assigned to this node."""
 
-    children: Set["RefNode"] = dataclasses.field(default_factory=set)
+    children: set["RefNode"] = dataclasses.field(default_factory=set)
     """The subtrees of this node."""
 
 
@@ -199,10 +200,10 @@ class ReferenceCache:
         # for references to the start of the referent and another for
         # references to the end.
 
-        self._referents: Dict[gtirb.Symbol, RefNode] = {}
+        self._referents: dict[gtirb.Symbol, RefNode] = {}
 
         # By convention, the first tree points to the start.
-        self._references: Dict[gtirb.Block, Tuple[RefNode, RefNode]] = {}
+        self._references: dict[gtirb.Block, tuple[RefNode, RefNode]] = {}
 
     def __enter__(self) -> Self:
         """
@@ -219,7 +220,7 @@ class ReferenceCache:
     def retarget_references(
         self,
         block: gtirb.Block,
-        to_block: Optional[gtirb.Block],
+        to_block: gtirb.Block | None,
         at_end: bool,
     ) -> None:
         """Retarget all block references to point to to_block instead.
@@ -337,7 +338,7 @@ class ReferenceCache:
     def set_referent(
         self,
         symbol: gtirb.Symbol,
-        referent: Optional[gtirb.Block],
+        referent: gtirb.Block | None,
         at_end: bool,
     ) -> None:
         """
@@ -351,7 +352,7 @@ class ReferenceCache:
         symbol.referent = referent
         symbol.at_end = at_end
 
-    def get_referent(self, symbol: gtirb.Symbol) -> Optional[gtirb.Block]:
+    def get_referent(self, symbol: gtirb.Symbol) -> gtirb.Block | None:
         """
         Get the referent for a symbol.
 
@@ -404,7 +405,7 @@ class ModifyCache:
         self.module = module
         self.return_cache = return_cache
         self.reference_cache = reference_cache
-        self.functions_by_block: Dict[gtirb.CodeBlock, uuid.UUID] = {
+        self.functions_by_block: dict[gtirb.CodeBlock, uuid.UUID] = {
             block: func.uuid
             for func in functions
             for block in func.get_all_blocks()
@@ -425,7 +426,7 @@ class ModifyCache:
 
     def adjacent_blocks(
         self, block: gtirb.ByteBlock
-    ) -> Tuple[Optional[gtirb.ByteBlock], Optional[gtirb.ByteBlock]]:
+    ) -> tuple[gtirb.ByteBlock | None, gtirb.ByteBlock | None]:
         """
         Get the blocks that come before and after the requested block in the
         block's section.

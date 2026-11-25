@@ -20,7 +20,6 @@
 # reflect the position or policy of the Government and no official
 # endorsement should be inferred.
 
-from typing import Dict, List, Set, Tuple
 
 import gtirb
 import more_itertools as mi
@@ -180,9 +179,9 @@ def test_return_cache_decorator():
     ],
 )
 def test_reference_cache(
-    names: Set[str],
-    targets: List[Tuple[str, str, bool]],
-    expected: Dict[str, Tuple[Set[str], Set[str]]],
+    names: set[str],
+    targets: list[tuple[str, str, bool]],
+    expected: dict[str, tuple[set[str], set[str]]],
     apply_first: bool,
 ):
     """

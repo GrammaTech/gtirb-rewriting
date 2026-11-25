@@ -24,8 +24,8 @@
 Functionality for deleting Symbols.
 """
 
+from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Mapping, Set
 from uuid import UUID
 
 import gtirb
@@ -184,7 +184,7 @@ def _delete_elf_symbol_versions(
         entries.pop(symbol, None)
 
     # Create a list of all Symbol IDs used
-    ids_to_keep: Set[int] = set(id for id, _ in entries.values())
+    ids_to_keep: set[int] = set(id for id, _ in entries.values())
 
     # Remove ElfSymDefs which have no remaining entries
     ids_to_remove = [id for id in defs.keys() if id not in ids_to_keep]
@@ -217,7 +217,7 @@ def _delete_symbol_forwarding(
     if not symbol_forwarding_auxdata:
         return
 
-    to_remove: Set[gtirb.Symbol] = set()
+    to_remove: set[gtirb.Symbol] = set()
     for key, value in symbol_forwarding_auxdata.items():
         if key in symbols or value in symbols:
             to_remove.add(key)
@@ -275,7 +275,7 @@ def _delete_function_names(
     if not names_auxdata:
         return
 
-    remove_uuids: Set[UUID] = set()
+    remove_uuids: set[UUID] = set()
     for uuid, name in names_auxdata.items():
         if name in symbols:
             remove_uuids.add(uuid)

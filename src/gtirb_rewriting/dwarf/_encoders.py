@@ -21,10 +21,9 @@
 # endorsement should be inferred.
 
 from abc import ABC, abstractmethod
-from typing import Generic, Optional, Tuple, TypeVar, Union
+from typing import BinaryIO, Generic, Literal, TypeVar
 
 import leb128
-from typing_extensions import BinaryIO, Literal
 
 _T = TypeVar("_T")
 
@@ -47,7 +46,7 @@ class _Encoder(Generic[_T]):
     standalone.
     """
 
-    def validate(self, value: _T, ptr_size: Optional[int]) -> None:
+    def validate(self, value: _T, ptr_size: int | None) -> None:
         """
         Validates that the value can be represented by this encoder. Raises a
         ValueError it is unrepresentable.
@@ -67,7 +66,7 @@ class _FusedEncoder(ABC, _Encoder[_T]):
         value: _T,
         byteorder: ByteOrder,
         ptr_size: int,
-    ) -> Union[bytes, bytearray]:
+    ) -> bytes | bytearray:
         """
         Encodes the value and the opcode to produce a 'fused' value.
 
@@ -125,7 +124,7 @@ class _AddToOpcodeEncoder(_FusedEncoder[int]):
     ) -> int:
         return byte_value - opcode
 
-    def validate(self, value: int, ptr_size: Optional[int]):
+    def validate(self, value: int, ptr_size: int | None):
         if value < 0:
             raise ValueError("value must be positive")
         if value >= self.upper_bound:
@@ -140,7 +139,7 @@ class _StandaloneEncoder(ABC, _Encoder[_T]):
     @abstractmethod
     def encode(
         self, value: _T, byteorder: ByteOrder, ptr_size: int
-    ) -> Union[bytes, bytearray]:
+    ) -> bytes | bytearray:
         """
         Encodes a value as bytes.
 
@@ -153,7 +152,7 @@ class _StandaloneEncoder(ABC, _Encoder[_T]):
     @abstractmethod
     def decode(
         self, io: BinaryIO, byteorder: ByteOrder, ptr_size: int
-    ) -> Tuple[_T, int]:
+    ) -> tuple[_T, int]:
         """
         Decodes a value.
 
@@ -172,10 +171,10 @@ class _ULEB128Encoder(_StandaloneEncoder[int]):
 
     def decode(
         self, io: BinaryIO, byteorder: ByteOrder, ptr_size: int
-    ) -> Tuple[int, int]:
+    ) -> tuple[int, int]:
         return leb128.u.decode_reader(io)
 
-    def validate(self, value: int, ptr_size: Optional[int]):
+    def validate(self, value: int, ptr_size: int | None):
         if value < 0:
             raise ValueError("value must be positive")
 
@@ -188,7 +187,7 @@ class _SLEB128Encoder(_StandaloneEncoder[int]):
 
     def decode(
         self, io: BinaryIO, byteorder: ByteOrder, ptr_size: int
-    ) -> Tuple[int, int]:
+    ) -> tuple[int, int]:
         return leb128.i.decode_reader(io)
 
 
@@ -202,7 +201,7 @@ class _IntEncoder(_StandaloneEncoder[int]):
 
     def decode(
         self, io: BinaryIO, byteorder: ByteOrder, ptr_size: int
-    ) -> Tuple[int, int]:
+    ) -> tuple[int, int]:
         return (
             int.from_bytes(
                 io.read(self.byte_size), byteorder, signed=self.signed
@@ -210,7 +209,7 @@ class _IntEncoder(_StandaloneEncoder[int]):
             self.byte_size,
         )
 
-    def validate(self, value: int, ptr_size: Optional[int]):
+    def validate(self, value: int, ptr_size: int | None):
         size_range = _int_domain(self.byte_size * 8, signed=self.signed)
 
         if value not in size_range:
@@ -236,13 +235,13 @@ class _UIntPtrEncoder(_StandaloneEncoder[int]):
 
     def decode(
         self, io: BinaryIO, byteorder: ByteOrder, ptr_size: int
-    ) -> Tuple[int, int]:
+    ) -> tuple[int, int]:
         return (
             int.from_bytes(io.read(ptr_size), byteorder, signed=False),
             ptr_size,
         )
 
-    def validate(self, value: int, ptr_size: Optional[int]):
+    def validate(self, value: int, ptr_size: int | None):
         if value < 0:
             raise ValueError("value must be positive")
         if ptr_size is not None:

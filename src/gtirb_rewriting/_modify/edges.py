@@ -25,7 +25,8 @@ Functions for manipulating edges in the CFG.
 """
 
 import uuid
-from typing import Container, Optional, overload
+from collections.abc import Container
+from typing import overload
 
 import gtirb
 from typing_extensions import NotRequired, TypedDict, Unpack
@@ -64,7 +65,7 @@ def update_edge(
 def update_edge(
     edge: gtirb.Edge,
     new_cfg: gtirb.CFG,
-    old_cfg: Optional[gtirb.CFG] = None,
+    old_cfg: gtirb.CFG | None = None,
     **kwargs: Unpack[_EdgeKWArgs],
 ) -> None:
     """

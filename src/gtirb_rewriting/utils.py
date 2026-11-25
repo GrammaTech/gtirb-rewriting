@@ -21,7 +21,7 @@
 # endorsement should be inferred.
 import logging
 import uuid
-from typing import Iterable, Iterator, List, Optional, Sequence, Set
+from collections.abc import Iterable, Iterator, Sequence
 
 import gtirb
 from gtirb_capstone.capstone_compatibility import capstone
@@ -104,7 +104,7 @@ def _format_symbolic_expr(expr) -> str:
 
 def show_block_asm(
     block: gtirb.ByteBlock,
-    arch: Optional[gtirb.Module.ISA] = None,
+    arch: gtirb.Module.ISA | None = None,
     logger: logging.Logger = logging.root,
     decoder=None,
 ) -> None:
@@ -176,7 +176,7 @@ def _is_call_edge(edge: gtirb.Edge) -> bool:
     return edge.label is not None and edge.label.type == gtirb.Edge.Type.Call
 
 
-def _block_fallthrough_targets(block: gtirb.CodeBlock) -> Set[gtirb.CfgNode]:
+def _block_fallthrough_targets(block: gtirb.CodeBlock) -> set[gtirb.CfgNode]:
     return {
         edge.target
         for edge in block.outgoing_edges
@@ -186,7 +186,7 @@ def _block_fallthrough_targets(block: gtirb.CodeBlock) -> Set[gtirb.CfgNode]:
 
 def _get_function_blocks(
     module: gtirb.Module, func_uuid: uuid.UUID
-) -> Set[gtirb.CodeBlock]:
+) -> set[gtirb.CodeBlock]:
     """
     Gets all blocks associated with a function.
     """
@@ -198,7 +198,7 @@ def _get_function_blocks(
 
 
 def _is_elf_pie(
-    file_format: gtirb.Module.FileFormat, binary_type: List[str]
+    file_format: gtirb.Module.FileFormat, binary_type: list[str]
 ) -> bool:
     return file_format == gtirb.Module.FileFormat.ELF and "DYN" in binary_type
 

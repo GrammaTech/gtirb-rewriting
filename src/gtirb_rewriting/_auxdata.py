@@ -22,23 +22,16 @@
 
 import string
 import uuid
+from collections.abc import Callable
 from typing import (
-    Callable,
-    Dict,
     Generic,
-    List,
-    Optional,
-    Set,
-    Tuple,
-    Type,
     TypeVar,
-    Union,
     cast,
+    get_origin,
     overload,
 )
 
 import gtirb
-from typing_extensions import get_origin
 
 DataT = TypeVar("DataT")
 ContainerT = TypeVar("ContainerT", bound=gtirb.AuxDataContainer)
@@ -52,18 +45,18 @@ class TableDefinition(Generic[ContainerT, DataT]):
 
     def __init__(
         self,
-        container_type: Type[ContainerT],
+        container_type: type[ContainerT],
         name: str,
         type_name: str,
-        static_type: Type[DataT],
-        table_hook: Optional[Callable[[gtirb.AuxData], None]] = None,
+        static_type: type[DataT],
+        table_hook: Callable[[gtirb.AuxData], None] | None = None,
     ):
         self.container_type = container_type
         self.name = name
         self.type_name = type_name
         self.static_type = static_type
         self.initializer = (
-            cast(Type[DataT], get_origin(static_type)) or static_type
+            cast(type[DataT], get_origin(static_type)) or static_type
         )
         self.table_hook = table_hook
 
@@ -74,12 +67,12 @@ class TableDefinition(Generic[ContainerT, DataT]):
 
     @overload
     def _get_or_insert_table(
-        self, container: ContainerT, create: Optional[Callable[[], DataT]]
-    ) -> Optional[gtirb.AuxData]: ...
+        self, container: ContainerT, create: Callable[[], DataT] | None
+    ) -> gtirb.AuxData | None: ...
 
     def _get_or_insert_table(
-        self, container: ContainerT, create: Optional[Callable[[], DataT]]
-    ) -> Optional[gtirb.AuxData]:
+        self, container: ContainerT, create: Callable[[], DataT] | None
+    ) -> gtirb.AuxData | None:
         """
         Gets an aux data table from a container, potentially creating it if it
         does not already exist.
@@ -110,7 +103,7 @@ class TableDefinition(Generic[ContainerT, DataT]):
         """
         return self.name in container.aux_data
 
-    def get(self, container: ContainerT) -> Optional[DataT]:
+    def get(self, container: ContainerT) -> DataT | None:
         """
         Gets the aux data table's data, if it exists.
         """
@@ -138,10 +131,10 @@ class TableDefinition(Generic[ContainerT, DataT]):
 
 
 def define_table(
-    container_type: Type[ContainerT],
+    container_type: type[ContainerT],
     name: str,
     gt_type: str,
-    py_type: Type[DataT],
+    py_type: type[DataT],
 ) -> TableDefinition[ContainerT, DataT]:
     """
     Defines an aux data table.
@@ -163,14 +156,14 @@ alignment = define_table(
     gtirb.Module,
     "alignment",
     "mapping<UUID,uint64_t>",
-    Dict[gtirb.Node, int],
+    dict[gtirb.Node, int],
 )
 
 comments = define_table(
     gtirb.Module,
     "comments",
     "mapping<Offset,string>",
-    Dict[gtirb.Offset, str],
+    dict[gtirb.Offset, str],
 )
 
 elf_dynamic_fini = define_table(
@@ -191,42 +184,42 @@ function_entries = define_table(
     gtirb.Module,
     "functionEntries",
     "mapping<UUID,set<UUID>>",
-    Dict[uuid.UUID, Set[gtirb.CodeBlock]],
+    dict[uuid.UUID, set[gtirb.CodeBlock]],
 )
 
 function_blocks = define_table(
     gtirb.Module,
     "functionBlocks",
     "mapping<UUID,set<UUID>>",
-    Dict[uuid.UUID, Set[gtirb.CodeBlock]],
+    dict[uuid.UUID, set[gtirb.CodeBlock]],
 )
 
 function_names = define_table(
     gtirb.Module,
     "functionNames",
     "mapping<UUID,UUID>",
-    Dict[uuid.UUID, gtirb.Symbol],
+    dict[uuid.UUID, gtirb.Symbol],
 )
 
 padding = define_table(
     gtirb.Module,
     "padding",
     "mapping<Offset,uint64_t>",
-    Dict[gtirb.Offset, int],
+    dict[gtirb.Offset, int],
 )
 
 symbol_forwarding = define_table(
     gtirb.Module,
     "symbolForwarding",
     "mapping<UUID,UUID>",
-    Dict[gtirb.Symbol, gtirb.Symbol],
+    dict[gtirb.Symbol, gtirb.Symbol],
 )
 
 types = define_table(
     gtirb.Module,
     "types",
     "mapping<UUID,string>",
-    Dict[gtirb.DataBlock, str],
+    dict[gtirb.DataBlock, str],
 )
 
 elf_symbol_versions = define_table(
@@ -239,10 +232,10 @@ elf_symbol_versions = define_table(
             mapping<UUID, tuple<uint16_t, bool>>
         >
     """.translate(str.maketrans("", "", string.whitespace)),
-    Tuple[
-        Dict[int, Tuple[List[str], int]],
-        Dict[str, Dict[int, str]],
-        Dict[gtirb.Symbol, Tuple[int, bool]],
+    tuple[
+        dict[int, tuple[list[str], int]],
+        dict[str, dict[int, str]],
+        dict[gtirb.Symbol, tuple[int, bool]],
     ],
 )
 
@@ -252,10 +245,10 @@ binary_type = define_table(
     gtirb.Module,
     "binaryType",
     "sequence<string>",
-    List[str],
+    list[str],
 )
 
-CFIDirectiveType = Tuple[str, List[int], Union[gtirb.Symbol, uuid.UUID]]
+CFIDirectiveType = tuple[str, list[int], gtirb.Symbol | uuid.UUID]
 
 # This must be used instead of None for CFI directives that lack a symbol, due
 # to the encoding type being UUID. Attempting to put None in a CFI directive
@@ -266,21 +259,21 @@ cfi_directives = define_table(
     gtirb.Module,
     "cfiDirectives",
     "mapping<Offset,sequence<tuple<string,sequence<int64_t>,UUID>>>",
-    Dict[gtirb.Offset, List[CFIDirectiveType]],
+    dict[gtirb.Offset, list[CFIDirectiveType]],
 )
 
 elf_symbol_info = define_table(
     gtirb.Module,
     "elfSymbolInfo",
     "mapping<UUID,tuple<uint64_t,string,string,string,uint64_t>>",
-    Dict[gtirb.Symbol, Tuple[int, str, str, str, int]],
+    dict[gtirb.Symbol, tuple[int, str, str, str, int]],
 )
 
 elf_symbol_tab_idx_info = define_table(
     gtirb.Module,
     "elfSymbolTabIdxInfo",
     "mapping<UUID,sequence<tuple<string,uint64_t>>>",
-    Dict[gtirb.Symbol, List[Tuple[str, int]]],
+    dict[gtirb.Symbol, list[tuple[str, int]]],
 )
 
 # Legacy table that's been renamed to sectionProperties
@@ -288,91 +281,91 @@ elf_section_properties = define_table(
     gtirb.Module,
     "elfSectionProperties",
     "mapping<UUID,tuple<uint64_t,uint64_t>>",
-    Dict[gtirb.Section, Tuple[int, int]],
+    dict[gtirb.Section, tuple[int, int]],
 )
 
 section_properties = define_table(
     gtirb.Module,
     "sectionProperties",
     "mapping<UUID,tuple<uint64_t,uint64_t>>",
-    Dict[gtirb.Section, Tuple[int, int]],
+    dict[gtirb.Section, tuple[int, int]],
 )
 
 encodings = define_table(
     gtirb.Module,
     "encodings",
     "mapping<UUID,string>",
-    Dict[gtirb.DataBlock, str],
+    dict[gtirb.DataBlock, str],
 )
 
 libraries = define_table(
     gtirb.Module,
     "libraries",
     "sequence<string>",
-    List[str],
+    list[str],
 )
 
 library_paths = define_table(
     gtirb.Module,
     "libraryPaths",
     "sequence<string>",
-    List[str],
+    list[str],
 )
 
 pe_exported_symbols = define_table(
     gtirb.Module,
     "peExportedSymbols",
     "sequence<UUID>",
-    List[gtirb.Symbol],
+    list[gtirb.Symbol],
 )
 
 pe_import_entries = define_table(
     gtirb.Module,
     "peImportEntries",
     "sequence<tuple<uint64_t,int64_t,string,string>>",
-    List[Tuple[int, int, str, str]],
+    list[tuple[int, int, str, str]],
 )
 
 pe_imported_symbols = define_table(
     gtirb.Module,
     "peImportedSymbols",
     "sequence<UUID>",
-    List[gtirb.Symbol],
+    list[gtirb.Symbol],
 )
 
 pe_resource = define_table(
     gtirb.Module,
     "peResource",
     "sequence<tuple<sequence<uint8>,gtirb.Offset,uint64_t>>",
-    List[Tuple[List[int], gtirb.Offset, int]],
+    list[tuple[list[int], gtirb.Offset, int]],
 )
 
 pe_safe_exception_handlers = define_table(
     gtirb.Module,
     "peSafeExceptionHandlers",
     "set<UUID>",
-    Set[gtirb.CodeBlock],
+    set[gtirb.CodeBlock],
 )
 
 profile = define_table(
     gtirb.Module,
     "profile",
     "mapping<UUID,uint64_t>",
-    Dict[gtirb.CodeBlock, int],
+    dict[gtirb.CodeBlock, int],
 )
 
 sccs = define_table(
     gtirb.Module,
     "SCCs",
     "mapping<UUID,int64_t>",
-    Dict[gtirb.CodeBlock, int],
+    dict[gtirb.CodeBlock, int],
 )
 
 symbolic_expression_sizes = define_table(
     gtirb.Module,
     "symbolicExpressionSizes",
     "mapping<Offset,uint64_t>",
-    Dict[gtirb.Offset, int],
+    dict[gtirb.Offset, int],
 )
 
 # Module-level gtirb-rewriting tables
@@ -381,13 +374,13 @@ leaf_functions = define_table(
     gtirb.Module,
     "leafFunctions",
     "mapping<UUID,uint8_t>",
-    Dict[uuid.UUID, int],
+    dict[uuid.UUID, int],
 )
 
 
 def compat_section_properties(
     module: gtirb.Module,
-) -> Dict[gtirb.Section, Tuple[int, int]]:
+) -> dict[gtirb.Section, tuple[int, int]]:
     """
     Gets the sectionProperties (modern) or elfSectionProperties (older) aux
     data table, depending on which one is present. This is for backwards

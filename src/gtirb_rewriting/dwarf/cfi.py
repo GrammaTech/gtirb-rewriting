@@ -21,8 +21,9 @@
 # endorsement should be inferred.
 
 import io
+from collections.abc import Iterator
 from dataclasses import fields
-from typing import BinaryIO, ClassVar, Iterator, List, Set, Tuple
+from typing import BinaryIO, ClassVar
 
 import leb128
 
@@ -39,14 +40,14 @@ from .dwarf2 import CallFrameInstructions
 from .expr import Operation
 
 
-class _ExprEncoder(_StandaloneEncoder[List[Operation]]):
+class _ExprEncoder(_StandaloneEncoder[list[Operation]]):
     """
     Encode a sequence of DWARF operations.
     """
 
     def encode(
         self,
-        value: List[Operation],
+        value: list[Operation],
         byteorder: ByteOrder,
         ptr_size: int,
     ) -> bytearray:
@@ -55,7 +56,7 @@ class _ExprEncoder(_StandaloneEncoder[List[Operation]]):
 
     def decode(
         self, io: BinaryIO, byteorder: ByteOrder, ptr_size: int
-    ) -> Tuple[List[Operation], int]:
+    ) -> tuple[list[Operation], int]:
         length, len_read = leb128.u.decode_reader(io)
         ops = []
         op_bytes_read = 0
@@ -74,7 +75,7 @@ class Instruction(
     A DWARF CFI instruction.
     """
 
-    _registered_directives: ClassVar[Set[str]] = set()
+    _registered_directives: ClassVar[set[str]] = set()
     _directive: ClassVar[str]
 
     def __init_subclass__(
@@ -92,7 +93,7 @@ class Instruction(
 
         cls._directive = directive
 
-    def _operands(self, byteorder: ByteOrder, ptr_size: int) -> List[int]:
+    def _operands(self, byteorder: ByteOrder, ptr_size: int) -> list[int]:
         """
         Convert the instruction's fields into assembly operands.
         """
@@ -212,7 +213,7 @@ class InstDefCFAExpression(
     CFA is computed.
     """
 
-    expression: List[Operation] = _encoded_field(_ExprEncoder())
+    expression: list[Operation] = _encoded_field(_ExprEncoder())
 
 
 # ----------------------------------------------------------------------------
@@ -361,7 +362,7 @@ class InstExpression(
     """
 
     register: int = _encoded_field(_ULEB128Encoder())
-    expression: List[Operation] = _encoded_field(_ExprEncoder())
+    expression: list[Operation] = _encoded_field(_ExprEncoder())
 
 
 class InstValExpression(
@@ -381,7 +382,7 @@ class InstValExpression(
     """
 
     register: int = _encoded_field(_ULEB128Encoder())
-    expression: List[Operation] = _encoded_field(_ExprEncoder())
+    expression: list[Operation] = _encoded_field(_ExprEncoder())
 
 
 class InstRestore(

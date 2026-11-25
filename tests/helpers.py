@@ -21,7 +21,7 @@
 # endorsement should be inferred.
 
 import itertools
-from typing import Dict, List, Optional, Sequence, Set, Tuple, Union
+from collections.abc import Sequence
 
 import gtirb
 import gtirb_functions
@@ -34,10 +34,10 @@ _VER_FLG_BASE = 1
 
 def _get_or_insert_elf_symbol_versions(
     module: gtirb.Module,
-) -> Tuple[
-    Dict[int, Tuple[List[str], int]],
-    Dict[str, Dict[int, str]],
-    Dict[gtirb.Symbol, Tuple[int, bool]],
+) -> tuple[
+    dict[int, tuple[list[str], int]],
+    dict[str, dict[int, str]],
+    dict[gtirb.Symbol, tuple[int, bool]],
 ]:
     table = module.aux_data.get("elfSymbolVersions")
     if not table:
@@ -51,8 +51,8 @@ def _get_or_insert_elf_symbol_versions(
 
 
 def _next_symbol_id(
-    symver_defs: Dict[int, Tuple[List[str], int]],
-    symver_needed: Dict[str, Dict[int, str]],
+    symver_defs: dict[int, tuple[list[str], int]],
+    symver_needed: dict[str, dict[int, str]],
 ) -> int:
     """
     Determines the next unused version id for an elfSymbolVersions aux data
@@ -191,9 +191,9 @@ def add_needed_elf_symbol_version(
 
 def add_function_object(
     module: gtirb.Module,
-    sym_or_name: Union[str, gtirb.Symbol],
+    sym_or_name: str | gtirb.Symbol,
     entry_block: gtirb.CodeBlock,
-    other_blocks: Optional[Set[gtirb.CodeBlock]] = None,
+    other_blocks: set[gtirb.CodeBlock] | None = None,
 ) -> gtirb_functions.Function:
     """
     Adds a function to all the appropriate aux data tables and creates a
