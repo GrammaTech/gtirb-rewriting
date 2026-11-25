@@ -31,7 +31,7 @@ dependencies = [
     "gtirb-capstone >= 1.1.1",
     "gtirb-functions >= 1.0.8",
     "gtirb-layout ~= 1.0",
-    "gtirb >= 1.10.6",
+    "gtirb >= 1.11",
     "mcasm ~= 0.4.2",
     "more-itertools >= 8.11",
     "entrypoints ~= 0.4.0",
@@ -109,5 +109,3 @@ reportPropertyTypeMismatch = "error"
 reportUninitializedInstanceVariable = "error"
 reportUnnecessaryComparison = "error"
 reportPrivateImportUsage = "none"
-
-ignore = ["src/gtirb_rewriting/gtirb_protobuf_compat/proto_3.py"]

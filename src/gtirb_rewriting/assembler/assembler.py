@@ -55,11 +55,6 @@ from ._create_gtirb import create_cfi_directives as _create_cfi_directives
 from ._create_gtirb import create_gtirb as _create_gtirb
 from ._mc_utils import is_indirect_call as _is_indirect_call
 
-if gtirb.version.PROTOBUF_VERSION < 4:
-    import gtirb_rewriting.gtirb_protobuf_compat.proto_3 as compat_proto
-else:
-    import gtirb_rewriting.gtirb_protobuf_compat.proto_4 as compat_proto
-
 
 def _null_lookup(name: str) -> Iterator[gtirb.Symbol]:
     yield from ()
@@ -983,7 +978,41 @@ class _Streamer(mcasm.Streamer):
     _ELF_VARIANT_KINDS: Dict[
         mcasm.mc.SymbolRefExpr.VariantKind,
         Set[gtirb.SymbolicExpression.Attribute],
-    ] = compat_proto.ELF_VARIANT_KINDS
+    ] = {
+        mcasm.mc.SymbolRefExpr.VariantKind.PLT: {
+            gtirb.SymbolicExpression.Attribute.PLT,
+        },
+        mcasm.mc.SymbolRefExpr.VariantKind.GOTNTPOFF: {
+            gtirb.SymbolicExpression.Attribute.GOT,
+            gtirb.SymbolicExpression.Attribute.NTPOFF,
+        },
+        mcasm.mc.SymbolRefExpr.VariantKind.GOT: {
+            gtirb.SymbolicExpression.Attribute.GOT,
+        },
+        mcasm.mc.SymbolRefExpr.VariantKind.GOTOFF: {
+            gtirb.SymbolicExpression.Attribute.GOT,
+        },
+        mcasm.mc.SymbolRefExpr.VariantKind.GOTTPOFF: {
+            gtirb.SymbolicExpression.Attribute.GOT,
+            gtirb.SymbolicExpression.Attribute.TPOFF,
+        },
+        mcasm.mc.SymbolRefExpr.VariantKind.GOTPCREL: {
+            gtirb.SymbolicExpression.Attribute.GOT,
+            gtirb.SymbolicExpression.Attribute.PCREL,
+        },
+        mcasm.mc.SymbolRefExpr.VariantKind.TPOFF: {
+            gtirb.SymbolicExpression.Attribute.TPOFF,
+        },
+        mcasm.mc.SymbolRefExpr.VariantKind.NTPOFF: {
+            gtirb.SymbolicExpression.Attribute.NTPOFF,
+        },
+        mcasm.mc.SymbolRefExpr.VariantKind.DTPOFF: {
+            gtirb.SymbolicExpression.Attribute.DTPOFF,
+        },
+        mcasm.mc.SymbolRefExpr.VariantKind.TLSGD: {
+            gtirb.SymbolicExpression.Attribute.TLSGD,
+        },
+    }
     _ELF_BINDINGS = {
         mcasm.mc.SymbolAttr.Global: "GLOBAL",
         mcasm.mc.SymbolAttr.Weak: "WEAK",
@@ -1820,7 +1849,7 @@ class _Streamer(mcasm.Streamer):
             # These appear to only be necessary for X86 ELF, so we're limiting
             # the inference to that.
 
-            attributes.add(compat_proto.PLT)
+            attributes.add(gtirb.SymbolicExpression.Attribute.PLT)
 
         return attributes
 
@@ -1843,12 +1872,12 @@ class _Streamer(mcasm.Streamer):
                 # create a symbolic expression attr for it.
                 pass
             elif elfName == ":got:":
-                attributes.add(compat_proto.GOT)
+                attributes.add(gtirb.SymbolicExpression.Attribute.GOT)
             elif elfName == ":lo12:":
-                attributes.add(compat_proto.LO12)
+                attributes.add(gtirb.SymbolicExpression.Attribute.LO12)
             elif elfName == ":got_lo12:":
-                attributes.add(compat_proto.GOT)
-                attributes.add(compat_proto.LO12)
+                attributes.add(gtirb.SymbolicExpression.Attribute.GOT)
+                attributes.add(gtirb.SymbolicExpression.Attribute.LO12)
             else:
                 raise UnsupportedAssemblyError._make(
                     f"unknown aarch64-specific fixup: {elfName}",
@@ -1859,19 +1888,19 @@ class _Streamer(mcasm.Streamer):
         elif isinstance(expr, mcasm.mc.TargetExprMips):
             variant_kind = expr.variant_kind
             if variant_kind == mcasm.mc.MipsExprKind.GOT:
-                attributes.add(compat_proto.GOT)
+                attributes.add(gtirb.SymbolicExpression.Attribute.GOT)
             elif variant_kind == mcasm.mc.MipsExprKind.HI:
-                attributes.add(compat_proto.HI)
+                attributes.add(gtirb.SymbolicExpression.Attribute.HI)
             elif variant_kind == mcasm.mc.MipsExprKind.LO:
-                attributes.add(compat_proto.LO)
+                attributes.add(gtirb.SymbolicExpression.Attribute.LO)
             elif variant_kind == mcasm.mc.MipsExprKind.PCREL_HI16:
-                attributes.add(compat_proto.PCREL)
-                attributes.add(compat_proto.HI)
+                attributes.add(gtirb.SymbolicExpression.Attribute.PCREL)
+                attributes.add(gtirb.SymbolicExpression.Attribute.HI)
             elif variant_kind == mcasm.mc.MipsExprKind.PCREL_LO16:
-                attributes.add(compat_proto.PCREL)
-                attributes.add(compat_proto.LO)
+                attributes.add(gtirb.SymbolicExpression.Attribute.PCREL)
+                attributes.add(gtirb.SymbolicExpression.Attribute.LO)
             elif variant_kind == mcasm.mc.MipsExprKind.GOT_CALL:
-                attributes.add(compat_proto.GOT)
+                attributes.add(gtirb.SymbolicExpression.Attribute.GOT)
             else:
                 raise UnsupportedAssemblyError._make(
                     f"unsupported mips-specific fixup: {variant_kind}",

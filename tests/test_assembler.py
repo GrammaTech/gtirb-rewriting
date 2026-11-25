@@ -41,11 +41,6 @@ import gtirb_rewriting
 from gtirb_rewriting._auxdata import NULL_UUID
 from gtirb_rewriting.assembler.__main__ import main as gtirb_as
 
-if gtirb.version.PROTOBUF_VERSION < 4:
-    import gtirb_rewriting.gtirb_protobuf_compat.proto_3 as compat_proto
-else:
-    import gtirb_rewriting.gtirb_protobuf_compat.proto_4 as compat_proto
-
 
 def test_return_edges():
     _, m = create_test_module(
@@ -182,7 +177,7 @@ def test_symbolic_expr():
     assert isinstance(sym_expr, gtirb.SymAddrConst)
     assert sym_expr.symbol == puts_sym
     assert sym_expr.offset == 0
-    assert sym_expr.attributes == {compat_proto.PLT}
+    assert sym_expr.attributes == {gtirb.SymbolicExpression.Attribute.PLT}
     assert text_section.symbolic_expression_sizes == {1: 4}
 
 
@@ -656,7 +651,7 @@ def test_arm64_sym_attribute_lo12():
     assert text_section.symbolic_expressions[4].symbol is sym
     assert text_section.symbolic_expressions[4].offset == 0
     assert text_section.symbolic_expressions[4].attributes == {
-        compat_proto.LO12
+        gtirb.SymbolicExpression.Attribute.LO12
     }
 
 
@@ -681,7 +676,7 @@ def test_arm64_sym_attribute_got():
     assert text_section.symbolic_expressions[0].symbol is sym
     assert text_section.symbolic_expressions[0].offset == 0
     assert text_section.symbolic_expressions[0].attributes == {
-        compat_proto.GOT
+        gtirb.SymbolicExpression.Attribute.GOT
     }
 
     assert 4 in text_section.symbolic_expressions
@@ -689,8 +684,8 @@ def test_arm64_sym_attribute_got():
     assert text_section.symbolic_expressions[4].symbol is sym
     assert text_section.symbolic_expressions[4].offset == 0
     assert text_section.symbolic_expressions[4].attributes == {
-        compat_proto.LO12,
-        compat_proto.GOT,
+        gtirb.SymbolicExpression.Attribute.LO12,
+        gtirb.SymbolicExpression.Attribute.GOT,
     }
 
 
@@ -717,8 +712,8 @@ def test_mips32_sym_attribute_hi_lo():
     assert text_section.symbolic_expressions[0].symbol is sym
     assert text_section.symbolic_expressions[0].offset == 0
     assert text_section.symbolic_expressions[0].attributes == {
-        compat_proto.HI,
-        compat_proto.PCREL,
+        gtirb.SymbolicExpression.Attribute.HI,
+        gtirb.SymbolicExpression.Attribute.PCREL,
     }
 
     assert 4 in text_section.symbolic_expressions
@@ -726,8 +721,8 @@ def test_mips32_sym_attribute_hi_lo():
     assert text_section.symbolic_expressions[4].symbol is sym
     assert text_section.symbolic_expressions[4].offset == 0
     assert text_section.symbolic_expressions[4].attributes == {
-        compat_proto.LO,
-        compat_proto.PCREL,
+        gtirb.SymbolicExpression.Attribute.LO,
+        gtirb.SymbolicExpression.Attribute.PCREL,
     }
 
     assert 8 in text_section.symbolic_expressions
@@ -735,7 +730,7 @@ def test_mips32_sym_attribute_hi_lo():
     assert text_section.symbolic_expressions[8].symbol is sym
     assert text_section.symbolic_expressions[8].offset == 0
     assert text_section.symbolic_expressions[8].attributes == {
-        compat_proto.HI,
+        gtirb.SymbolicExpression.Attribute.HI,
     }
 
     assert 12 in text_section.symbolic_expressions
@@ -745,7 +740,7 @@ def test_mips32_sym_attribute_hi_lo():
     assert text_section.symbolic_expressions[12].symbol is sym
     assert text_section.symbolic_expressions[12].offset == 0
     assert text_section.symbolic_expressions[12].attributes == {
-        compat_proto.LO,
+        gtirb.SymbolicExpression.Attribute.LO,
     }
 
 
@@ -769,7 +764,7 @@ def test_mips32_sym_attribute_got():
     assert text_section.symbolic_expressions[0].symbol is sym
     assert text_section.symbolic_expressions[0].offset == 0
     assert text_section.symbolic_expressions[0].attributes == {
-        compat_proto.GOT,
+        gtirb.SymbolicExpression.Attribute.GOT,
     }
 
     assert 4 in text_section.symbolic_expressions
@@ -777,7 +772,7 @@ def test_mips32_sym_attribute_got():
     assert text_section.symbolic_expressions[4].symbol is sym
     assert text_section.symbolic_expressions[4].offset == 0
     assert text_section.symbolic_expressions[4].attributes == {
-        compat_proto.GOT,
+        gtirb.SymbolicExpression.Attribute.GOT,
     }
 
 
