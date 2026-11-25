@@ -23,10 +23,13 @@ default:
   before_script:
     - python3 -m venv .venv
     - source .venv/bin/activate
+    - pip3 install --index-url "$INTERNAL_PIP_INDEX" --upgrade pip
     - pip3 install --index-url "$INTERNAL_PIP_INDEX" -r requirements-dev.txt
 
 check-format:
   stage: check-format
+  rules:
+    - if: $CI_PIPELINE_SOURCE != "merge_request_event" && $CI_PIPELINE_SOURCE != "schedule"
   script:
     - |
       pre-commit run --all-files --show-diff-on-failure || ( (cat <<EOF
@@ -45,45 +48,57 @@ check-format:
       EOF
       ) && exit 1)
 
-test_prerelease:
+test:
   stage: test
-  needs: [check-format]
-  # Use manylinux image so we can test multiple python versions.
+  needs:
+    - job: check-format
+      optional: true
+  # Use the manylinux image for its older glibc. Newer glibc defines
+  # __abi_tag at the end of .gcc_except_table, which ddisasm < 1.9 (used by
+  # the oldest tests) mis-symbolizes, breaking test_e2e_unwind.
   image: quay.io/pypa/manylinux_2_28_x86_64
   before_script:
     # Use `uv` because manylinux does not put `pip` in the default path.
     - uv venv --python=3.11
-    - uv pip install --index-url=$INTERNAL_PIP_INDEX -r requirements-dev.txt
-  allow_failure: true
+    - source .venv/bin/activate
+    - uv pip install --index-url "$INTERNAL_PIP_INDEX" -r requirements-dev.txt
+  parallel:
+    matrix:
+      - TOX_LABEL: [oldest, newest, prerelease]
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      when: never
+    - if: $TOX_LABEL == "prerelease"
+      allow_failure: true
+    - if: $TOX_LABEL != "prerelease"
+      allow_failure: false
   script:
-    - .venv/bin/tox run-parallel -m prerelease
-  artifacts:
-    when: always
-    # Store the coverage data in an artifact. It will be uploaded to gitlab by
-    # the test_module job.
-    paths:
-      - junit-*.xml
-      - .coverage.*
-
-test_module:
-  stage: test
-  needs: [check-format, test_prerelease]
-  # Use manylinux image so we can test multiple python versions.
-  image: quay.io/pypa/manylinux_2_28_x86_64
-  before_script:
-    # Use `uv` because manylinux does not put `pip` in the default path.
-    - uv venv --python=3.11
-    - uv pip install --index-url=$INTERNAL_PIP_INDEX -r requirements-dev.txt
-  script:
-    - .venv/bin/tox run-parallel
-  coverage: '/TOTAL.*? (100(?:\.0+)?\%|[1-9]?\d(?:\.\d+)?\%)$/'
+    # Skip test environments that do not start with junit. They just duplicate
+    # the junit tests but do not create the junit reports we want.
+    - tox run-parallel -f $TOX_LABEL --skip-env '^(?!junit-)py3'
   artifacts:
     when: always
     reports:
       junit: junit-*.xml
+    paths:
+      # Store the coverage data in an artifact. It will be uploaded to gitlab
+      # by the report-coverage job.
+      - .coverage.*
+
+report-coverage:
+  stage: test
+  needs: [test]
+  coverage: '/TOTAL.*? (100(?:\.0+)?\%|[1-9]?\d(?:\.\d+)?\%)$/'
+  script:
+    - tox run -e report
+  artifacts:
+    when: always
+    reports:
       coverage_report:
         coverage_format: cobertura
         path: coverage.xml
+    paths:
+      - coverage.xml
 
 .publish-development:
   rules:
@@ -100,7 +115,6 @@ publish_internal:
     # latter does not have write access to the common package repository.
     TWINE_PASSWORD: $GL_PKG_API_TOKEN
   script:
-    - pip install --index-url "$INTERNAL_PIP_INDEX" -r requirements-dev.txt
     - pip wheel --no-deps --wheel-dir=dist .
     - twine upload --verbose dist/*.whl
 
@@ -110,7 +124,6 @@ publish_external:
     TWINE_USER_NAME: __token__
     TWINE_PASSWORD: $PYPI_API_KEY
   script:
-    - pip install --index-url "$INTERNAL_PIP_INDEX" -r requirements-dev.txt
     - pip wheel --no-deps --wheel-dir=dist .
     - VERSION=$(python3 -c "import pkginfo, sys; print(pkginfo.Wheel(sys.argv[1]).version)" dist/*.whl)
     # Do not publish .dev versions on the public pypi
