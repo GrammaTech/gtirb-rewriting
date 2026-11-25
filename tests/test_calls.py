@@ -83,7 +83,7 @@ def test_call_0_args(isa, file_format):
             bl foo
             """)
     else:
-        assert False
+        pytest.fail(f"unexpected target: {target}")
 
 
 @pytest.mark.parametrize("isa,file_format", call_patch_targets())
@@ -127,7 +127,7 @@ def test_call_3_args(isa, file_format):
             bl foo
             """)
     else:
-        assert False
+        pytest.fail(f"unexpected target: {target}")
 
 
 @pytest.mark.parametrize("isa,file_format", call_patch_targets())
@@ -211,7 +211,7 @@ def test_call_11_args(isa, file_format):
             add sp, sp, #32
             """)
     else:
-        assert False
+        pytest.fail(f"unexpected target: {target}")
 
 
 @pytest.mark.parametrize("isa,file_format", call_patch_targets())
@@ -248,7 +248,7 @@ def test_call_symbol_arg(isa, file_format):
             bl foo
             """)
     else:
-        assert False
+        pytest.fail(f"unexpected target: {target}")
 
 
 def test_x64_stack_align():

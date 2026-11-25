@@ -17,8 +17,6 @@ extend-select =
 per-file-ignores =
     # F401: imported but unused: __init__.py files typically do not use their imports
     __init__.py:F401,
-    # B011: assert False used: allow this for tests
-    tests/*:B011,
 
 # Disable checks for all files.
 extend-ignore =

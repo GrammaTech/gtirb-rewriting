@@ -12,6 +12,7 @@ repos:
       - id: check-shebang-scripts-are-executable
       - id: check-toml
       - id: check-yaml
+      - id: debug-statements
       - id: destroyed-symlinks
       - id: detect-private-key
       - id: end-of-file-fixer
@@ -30,7 +31,6 @@ repos:
     rev: 9.0.2
     hooks:
       - id: isort
-        files: \.py$
 
   # Lightweight Python linting. See configuration in .flake8.
   - repo: https://github.com/pycqa/flake8

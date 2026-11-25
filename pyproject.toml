@@ -75,7 +75,8 @@ line_length = 79
 # Test coverage
 # See https://coverage.readthedocs.io/
 [tool.coverage.run]
-source = ["gtirb_rewriting", "tests"]
+source_pkgs = ["gtirb_rewriting"]
+source = ["tests"]
 branch = true
 omit = [
     "**/gtirb_rewriting/version.py",
@@ -93,7 +94,7 @@ exclude_also = [
 # Ensure we find the source, whether or not it was installed with --editable.
 source = [
     "src",
-    "*/site-packages",
+    "**/site-packages",
 ]
 
 # Type checking
@@ -112,3 +113,8 @@ reportPropertyTypeMismatch = "error"
 reportUninitializedInstanceVariable = "error"
 reportUnnecessaryComparison = "error"
 reportPrivateImportUsage = "none"
+
+# Testing
+# See https://docs.pytest.org/en/stable/reference/reference.html#configuration-options
+[tool.pytest.ini_options]
+testpaths = ["tests"]

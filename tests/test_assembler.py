@@ -1052,7 +1052,7 @@ def test_assembler_sections(file_format: gtirb.Module.FileFormat):
     elif file_format == gtirb.Module.FileFormat.PE:
         rdata_name = ".rdata"
     else:
-        assert False
+        pytest.fail(f"unexpected file format: {file_format}")
 
     _, m = create_test_module(file_format, gtirb.Module.ISA.X64)
 
