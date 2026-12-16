@@ -59,7 +59,7 @@ def test_multiple_deletions():
     b3_sym = add_symbol(m, "b3")
 
     b1 = add_code_block(
-        bi, b"\x41\x50\xEB\x00", {(3, 1): gtirb.SymAddrConst(0, b3_sym)}
+        bi, b"\x41\x50\xeb\x00", {(3, 1): gtirb.SymAddrConst(0, b3_sym)}
     )
     b1_sym.referent = b1
     b2 = add_code_block(bi, b"\x41\x51")
@@ -107,7 +107,7 @@ def test_insert_and_delete():
     ctx.delete_at(b, 1, 1)
     ctx.apply()
 
-    assert bi.contents == b"\xE8\x00\x00\x00\x00\x52"
+    assert bi.contents == b"\xe8\x00\x00\x00\x00\x52"
 
     call_edges = [
         edge for edge in ir.cfg if edge.label.type == gtirb.Edge.Type.Call
@@ -134,7 +134,7 @@ def test_delete_last_instruction_call():
 
     # This mimics:
     #   ret
-    bar_block = add_code_block(bi, b"\xC3")
+    bar_block = add_code_block(bi, b"\xc3")
     bar_sym = add_symbol(module, "bar", bar_block)
     bar_func = add_function_object(module, bar_sym, bar_block)
 
@@ -143,7 +143,7 @@ def test_delete_last_instruction_call():
     #   call foo
     #   nop
     foo_block1 = add_code_block(
-        bi, b"\x50\xE8\x00\x00\x00\x00", {2: gtirb.SymAddrConst(0, bar_sym)}
+        bi, b"\x50\xe8\x00\x00\x00\x00", {2: gtirb.SymAddrConst(0, bar_sym)}
     )
     foo_block2 = add_code_block(bi, b"\x90")
     foo_func = add_function_object(
@@ -162,7 +162,7 @@ def test_delete_last_instruction_call():
     ctx.delete_at(foo_block1, 1, 5)
     ctx.apply()
 
-    assert bi.contents == b"\xC3\x50\x90"
+    assert bi.contents == b"\xc3\x50\x90"
 
     call_edges = [
         edge for edge in ir.cfg if edge.label.type == gtirb.Edge.Type.Call
@@ -204,7 +204,7 @@ def test_delete_whole_block_no_fallthrough():
     #   jmp puts
     #   nop
     foo_block1 = add_code_block(
-        bi, b"\x50\xEB\x00", {2: gtirb.SymAddrConst(0, puts_sym)}
+        bi, b"\x50\xeb\x00", {2: gtirb.SymAddrConst(0, puts_sym)}
     )
     foo_block2 = add_code_block(bi, b"\x90")
     foo_sym = add_symbol(module, "foo", foo_block1)
@@ -215,7 +215,7 @@ def test_delete_whole_block_no_fallthrough():
     #   bar:
     #   jmp foo
     bar_block1 = add_code_block(
-        bi, b"\xEB\x00", {1: gtirb.SymAddrConst(0, foo_sym)}
+        bi, b"\xeb\x00", {1: gtirb.SymAddrConst(0, foo_sym)}
     )
     bar_func = add_function_object(module, "bar", bar_block1)
     add_edge(ir.cfg, bar_block1, foo_block1, gtirb.Edge.Type.Branch)
@@ -226,7 +226,7 @@ def test_delete_whole_block_no_fallthrough():
     ctx.delete_at(foo_block1, 0, foo_block1.size)
     ctx.apply()
 
-    assert bi.contents == b"\x90\xEB\x00"
+    assert bi.contents == b"\x90\xeb\x00"
     assert foo_block1.byte_interval is None
 
     assert module.aux_data["functionEntries"].data[foo_func.uuid] == {
@@ -263,7 +263,7 @@ def test_delete_data_block():
     _, bi = add_text_section(m, address=0x1000)
 
     b1 = add_data_block(bi, b"\x68\x69")
-    b2 = add_code_block(bi, b"\x0F\x0B")
+    b2 = add_code_block(bi, b"\x0f\x0b")
     m.aux_data["encodings"] = gtirb.AuxData(
         {b1: "ascii"}, "mapping<UUID,string>"
     )
@@ -331,7 +331,7 @@ def test_delete_block_with_cfi(block_before: bool):
     #   ud2
     #   .byte 42
     if block_before:
-        b1 = add_code_block(bi, b"\x0F\x0B")
+        b1 = add_code_block(bi, b"\x0f\x0b")
         module.aux_data["cfiDirectives"].data[gtirb.Offset(b1, 0)] = [
             (".cfi_startproc", [], NULL_UUID),
         ]
@@ -341,11 +341,11 @@ def test_delete_block_with_cfi(block_before: bool):
     else:
         b1 = None
 
-    b2 = add_code_block(bi, b"\x0F\x0B")
+    b2 = add_code_block(bi, b"\x0f\x0b")
     module.aux_data["cfiDirectives"].data[gtirb.Offset(b2, 0)] = [
         (".cfi_startproc", [], NULL_UUID),
     ]
-    b3 = add_data_block(bi, b"\x2A")
+    b3 = add_data_block(bi, b"\x2a")
     set_all_blocks_alignment(module, 1)
 
     ctx = gtirb_rewriting.RewritingContext(module, [])
@@ -387,7 +387,7 @@ def test_delete_block_with_unimportant_cfi():
     # This mimics:
     #   .cfi_undefined 1
     #   ud2
-    b1 = add_code_block(bi, b"\x0F\x0B")
+    b1 = add_code_block(bi, b"\x0f\x0b")
     module.aux_data["cfiDirectives"].data[gtirb.Offset(b1, 0)] = [
         (".cfi_undefined", [1], NULL_UUID),
     ]
@@ -413,7 +413,7 @@ def test_delete_block_with_safe_seh():
     #   nop
     #   ud2
     b1 = add_code_block(bi, b"\x90")
-    b2 = add_code_block(bi, b"\x0F\x0B")
+    b2 = add_code_block(bi, b"\x0f\x0b")
 
     module.aux_data["peSafeExceptionHandlers"] = gtirb.AuxData(
         {b1}, "set<UUID>"
@@ -441,9 +441,9 @@ def test_delete_block_with_incoming_fallthrough():
     #   ud2
     #   ud2
     #   .byte 42
-    b1 = add_code_block(bi, b"\x0F\x0B")
-    b2 = add_code_block(bi, b"\x0F\x0B")
-    b3 = add_data_block(bi, b"\x2A")
+    b1 = add_code_block(bi, b"\x0f\x0b")
+    b2 = add_code_block(bi, b"\x0f\x0b")
+    b3 = add_data_block(bi, b"\x2a")
     add_edge(ir.cfg, b1, b2, gtirb.EdgeType.Fallthrough)
     set_all_blocks_alignment(module, 1)
 
@@ -535,11 +535,11 @@ def test_delete_code_and_data():
     foo_sym = add_symbol(m, "foo")
     bar_sym = add_symbol(m, "bar")
 
-    foo_b1 = add_code_block(bi, b"\x0F\x0B")
-    foo_b2 = add_data_block(bi, b"\x2A")
+    foo_b1 = add_code_block(bi, b"\x0f\x0b")
+    foo_b2 = add_data_block(bi, b"\x2a")
     foo_sym.referent = foo_b1
     bar_b1 = add_code_block(
-        bi, b"\xEB\x00", {(1, 1): gtirb.SymAddrConst(0, foo_sym)}
+        bi, b"\xeb\x00", {(1, 1): gtirb.SymAddrConst(0, foo_sym)}
     )
     bar_sym.referent = bar_b1
 
@@ -554,7 +554,7 @@ def test_delete_code_and_data():
     ctx.delete_at(foo_b2, 0, foo_b2.size)
     ctx.apply()
 
-    assert bi.contents == b"\xEB\x00"
+    assert bi.contents == b"\xeb\x00"
     assert bi.blocks == {bar_b1}
 
     assert foo_sym.referent == bar_b1
@@ -577,9 +577,9 @@ def test_delete_whole_block_followed_by_data(retarget):
     #   jmp puts
     #   .byte FF
     foo_block1 = add_code_block(
-        bi, b"\x50\xEB\x00", {2: gtirb.SymAddrConst(0, puts_sym)}
+        bi, b"\x50\xeb\x00", {2: gtirb.SymAddrConst(0, puts_sym)}
     )
-    foo_block2 = add_data_block(bi, b"\xFF")
+    foo_block2 = add_data_block(bi, b"\xff")
     foo_sym = add_symbol(module, "foo", foo_block1)
     foo_func = add_function_object(module, foo_sym, foo_block1)
     add_edge(ir.cfg, foo_block1, puts_proxy, gtirb.Edge.Type.Branch)
@@ -588,7 +588,7 @@ def test_delete_whole_block_followed_by_data(retarget):
     #   bar:
     #   jmp foo
     bar_block1 = add_code_block(
-        bi, b"\xEB\x00", {1: gtirb.SymAddrConst(0, foo_sym)}
+        bi, b"\xeb\x00", {1: gtirb.SymAddrConst(0, foo_sym)}
     )
     bar_func = add_function_object(module, "bar", bar_block1)
     add_edge(ir.cfg, bar_block1, foo_block1, gtirb.Edge.Type.Branch)
@@ -601,7 +601,7 @@ def test_delete_whole_block_followed_by_data(retarget):
     if not retarget:
         ctx.apply()
 
-        assert bi.contents == b"\xFF\xEB\x00"
+        assert bi.contents == b"\xff\xeb\x00"
         assert foo_block1.byte_interval is bi
         assert foo_block1.size == 0
         assert foo_block2.offset == 0
@@ -628,7 +628,7 @@ def test_delete_whole_block_followed_by_data(retarget):
     else:
         ctx.apply()
 
-        assert bi.contents == b"\xFF\xEB\x00"
+        assert bi.contents == b"\xff\xeb\x00"
         assert foo_block1.byte_interval is None
 
         assert foo_func.uuid not in module.aux_data["functionEntries"].data
@@ -662,13 +662,13 @@ def test_delete_whole_function():
     bar_sym = add_symbol(m, "bar")
     return_proxy = add_proxy_block(m)
 
-    foo_b1 = add_code_block(bi, b"\xC3")
+    foo_b1 = add_code_block(bi, b"\xc3")
     foo_sym.referent = foo_b1
     bar_b1 = add_code_block(
-        bi, b"\xE8\x00\x00\x00\x00", {(1, 4): gtirb.SymAddrConst(0, foo_sym)}
+        bi, b"\xe8\x00\x00\x00\x00", {(1, 4): gtirb.SymAddrConst(0, foo_sym)}
     )
     bar_sym.referent = bar_b1
-    bar_b2 = add_code_block(bi, b"\xC3")
+    bar_b2 = add_code_block(bi, b"\xc3")
 
     add_edge(ir.cfg, foo_b1, bar_b2, gtirb.cfg.EdgeType.Return)
     add_edge(ir.cfg, bar_b1, foo_b1, gtirb.cfg.EdgeType.Call)
@@ -720,7 +720,7 @@ def test_deletion_with_ambiguous_address():
 
     b1 = add_code_block(bi, b"\x41\x50")
     b2 = add_code_block(
-        bi, b"\xEB\x00", {(1, 1): gtirb.SymAddrConst(0, b3_sym)}
+        bi, b"\xeb\x00", {(1, 1): gtirb.SymAddrConst(0, b3_sym)}
     )
     b2_sym.referent = b2
     b3 = add_code_block(bi, b"\x41\x51")
@@ -738,16 +738,14 @@ def test_deletion_with_ambiguous_address():
         b1,
         0,
         b1.size,
-        literal_patch(
-            """
+        literal_patch("""
             nop
             nop
             nop
             nop
             new_label:
             nop
-            """
-        ),
+            """),
     )
     # Now delete all of b2 so that we need to determine the next block.
     ctx.delete_at(b2, 0, b2.size)
@@ -784,7 +782,7 @@ def test_empty_delete():
     b2_sym = add_symbol(m, "b2")
 
     b1 = add_code_block(
-        bi, b"\xEB\x00", {(1, 1): gtirb.SymAddrConst(0, b2_sym)}
+        bi, b"\xeb\x00", {(1, 1): gtirb.SymAddrConst(0, b2_sym)}
     )
     b2 = add_code_block(bi, b"\x90")
     b2_sym.referent = b2
@@ -799,7 +797,7 @@ def test_empty_delete():
     ctx.apply()
 
     assert set(ir.cfg) == orig_cfg
-    assert b1.contents == b"\xEB\x00"
+    assert b1.contents == b"\xeb\x00"
     assert b2.contents == b"\x90"
 
 

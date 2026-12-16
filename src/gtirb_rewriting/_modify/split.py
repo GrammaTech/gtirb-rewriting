@@ -24,7 +24,6 @@
 Split one block into two.
 """
 
-
 import logging
 from typing import Optional, Tuple, TypeVar
 

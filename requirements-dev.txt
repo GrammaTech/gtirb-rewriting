@@ -1,5 +1,10 @@
+black >= 26.10.1
+flake8 >= 7.5.0
+flake8-bugbear >= 26.11.9
+isort >= 9.0.2
 pkginfo >= 1.8
-pre-commit >= 3.0
-tox >= 4.0
+pre-commit ~= 4.0
+pyright[nodejs] ~= 1.1.407
+tox >= 4.26
 tox-uv ~= 1.26
 twine >= 1.8

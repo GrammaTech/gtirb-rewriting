@@ -30,7 +30,7 @@ import entrypoints as entrypoints_module
 
 @contextlib.contextmanager
 def mock_entrypoints(
-    entrypoints: Mapping[str, Sequence[entrypoints_module.EntryPoint]]
+    entrypoints: Mapping[str, Sequence[entrypoints_module.EntryPoint]],
 ):
     def mock_get_single(group, name, path=None):
         for ep in entrypoints.get(group, ()):

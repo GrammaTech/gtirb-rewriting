@@ -41,11 +41,6 @@ import gtirb_rewriting
 from gtirb_rewriting._auxdata import NULL_UUID
 from gtirb_rewriting.assembler.__main__ import main as gtirb_as
 
-if gtirb.version.PROTOBUF_VERSION < 4:
-    import gtirb_rewriting.gtirb_protobuf_compat.proto_3 as compat_proto
-else:
-    import gtirb_rewriting.gtirb_protobuf_compat.proto_4 as compat_proto
-
 
 def test_return_edges():
     _, m = create_test_module(
@@ -70,7 +65,7 @@ def test_return_edges():
     assert isinstance(edges[0].target, gtirb.ProxyBlock)
     assert edges[0].target in result.proxies
 
-    assert text_section.data == b"\xC3"
+    assert text_section.data == b"\xc3"
 
 
 def test_empty_label():
@@ -79,15 +74,13 @@ def test_empty_label():
     )
 
     assembler = gtirb_rewriting.Assembler(m, implicit_cfi_procedure=True)
-    assembler.assemble(
-        """
+    assembler.assemble("""
             foo:
                 .cfi_undefined 0
             bar:
                 jmp foo
                 ud2
-        """
-    )
+        """)
     result = assembler.finalize()
 
     assert len(result.symbols) == 2
@@ -128,8 +121,7 @@ def test_empty_blocks():
     add_symbol(m, "foo", add_proxy_block(m))
 
     assembler = gtirb_rewriting.Assembler(m)
-    assembler.assemble(
-        """
+    assembler.assemble("""
                 jmp foo
             bar:
                 .align 8
@@ -143,8 +135,7 @@ def test_empty_blocks():
                 call foo
                 # This empty block will have incoming control flow and we need
                 # to preserve that.
-        """
-    )
+        """)
     result = assembler.finalize()
 
     assert len(result.symbols) == 1
@@ -186,7 +177,7 @@ def test_symbolic_expr():
     assert isinstance(sym_expr, gtirb.SymAddrConst)
     assert sym_expr.symbol == puts_sym
     assert sym_expr.offset == 0
-    assert sym_expr.attributes == {compat_proto.PLT}
+    assert sym_expr.attributes == {gtirb.SymbolicExpression.Attribute.PLT}
     assert text_section.symbolic_expression_sizes == {1: 4}
 
 
@@ -302,7 +293,7 @@ def test_byte_directive_as_code_due_to_mixing():
     assert text_section.blocks[2].offset == 6
     assert text_section.blocks[2].size == 0
 
-    assert text_section.data == b"\xEB\x00\x66\x90\xFF\xC0"
+    assert text_section.data == b"\xeb\x00\x66\x90\xff\xc0"
 
 
 def test_byte_directive_as_code_due_to_cfi():
@@ -338,7 +329,7 @@ def test_byte_directive_as_code_due_to_cfi():
     assert text_section.blocks[2].offset == 4
     assert text_section.blocks[2].size == 0
 
-    assert text_section.data == b"\xEB\x00\x66\x90"
+    assert text_section.data == b"\xeb\x00\x66\x90"
 
 
 def test_byte_directive_as_data():
@@ -372,7 +363,7 @@ def test_byte_directive_as_data():
     assert text_section.blocks[2].offset == 4
     assert text_section.blocks[2].size == 0
 
-    assert text_section.data == b"\xEB\x00\x66\x90"
+    assert text_section.data == b"\xeb\x00\x66\x90"
 
 
 def test_asciz_directive_as_data():
@@ -408,7 +399,7 @@ def test_asciz_directive_as_data():
     assert text_section.blocks[2].offset == 8
     assert text_section.blocks[2].size == 0
 
-    assert text_section.data == b"\xEB\x00hello\x00"
+    assert text_section.data == b"\xeb\x00hello\x00"
 
     for edge in result.cfg:
         assert edge.source in text_section.blocks
@@ -478,7 +469,7 @@ def test_multiple_data_labels():
     assert text_section.blocks[3].offset == 4
     assert text_section.blocks[3].size == 0
 
-    assert text_section.data == b"\xEB\x00\x00\x01"
+    assert text_section.data == b"\xeb\x00\x00\x01"
 
     for edge in result.cfg:
         assert edge.source in text_section.blocks
@@ -491,14 +482,12 @@ def test_sym_expr_in_data():
     )
 
     assembler = gtirb_rewriting.Assembler(m)
-    assembler.assemble(
-        """
+    assembler.assemble("""
         str:
         .string "hello"
         strptr:
         .quad str
-        """
-    )
+        """)
     result = assembler.finalize()
     text_section = result.text_section
 
@@ -526,8 +515,7 @@ def test_indirect_call(isa):
 
     assembler = gtirb_rewriting.Assembler(m)
     if isa in {gtirb.Module.ISA.IA32, gtirb.Module.ISA.X64}:
-        assembler.assemble(
-            """
+        assembler.assemble("""
             # This call needs to be treated as indirect instead of directly
             # calling foo.
             call *foo
@@ -535,29 +523,24 @@ def test_indirect_call(isa):
             .data
             foo:
             .quad 0
-            """
-        )
+            """)
     elif isa == gtirb.Module.ISA.ARM64:
-        assembler.assemble(
-            """
+        assembler.assemble("""
             blr x1
 
             .data
             foo:
             .quad 0
-            """
-        )
+            """)
     elif isa == gtirb.Module.ISA.MIPS32:
-        assembler.assemble(
-            """
+        assembler.assemble("""
             jalr $t0
             nop
 
             .data
             foo:
             .long 0
-            """
-        )
+            """)
 
     result = assembler.finalize()
     text_section = result.text_section
@@ -594,14 +577,12 @@ def test_temp_symbol_suffix():
     )
 
     assembler = gtirb_rewriting.Assembler(m, temp_symbol_suffix="_1")
-    assembler.assemble(
-        """
+    assembler.assemble("""
         .L_foo:
         nop
         bar:
         ud2
-        """
-    )
+        """)
     result = assembler.finalize()
 
     temp_sym = next(sym for sym in result.symbols if sym.name == ".L_foo_1")
@@ -652,12 +633,10 @@ def test_arm64_sym_attribute_lo12():
     sym = add_symbol(m, "foo", add_proxy_block(m))
 
     assembler = gtirb_rewriting.Assembler(m)
-    assembler.assemble(
-        """
+    assembler.assemble("""
         adrp x0, foo
         add x0, x0, :lo12:foo
-        """
-    )
+        """)
     result = assembler.finalize()
     text_section = result.text_section
 
@@ -672,7 +651,7 @@ def test_arm64_sym_attribute_lo12():
     assert text_section.symbolic_expressions[4].symbol is sym
     assert text_section.symbolic_expressions[4].offset == 0
     assert text_section.symbolic_expressions[4].attributes == {
-        compat_proto.LO12
+        gtirb.SymbolicExpression.Attribute.LO12
     }
 
 
@@ -685,12 +664,10 @@ def test_arm64_sym_attribute_got():
     sym = add_symbol(m, "foo", add_proxy_block(m))
 
     assembler = gtirb_rewriting.Assembler(m)
-    assembler.assemble(
-        """
+    assembler.assemble("""
         adrp x0, :got:foo
         ldr x0, [x0, :got_lo12:foo]
-        """
-    )
+        """)
     result = assembler.finalize()
     text_section = result.text_section
 
@@ -699,7 +676,7 @@ def test_arm64_sym_attribute_got():
     assert text_section.symbolic_expressions[0].symbol is sym
     assert text_section.symbolic_expressions[0].offset == 0
     assert text_section.symbolic_expressions[0].attributes == {
-        compat_proto.GOT
+        gtirb.SymbolicExpression.Attribute.GOT
     }
 
     assert 4 in text_section.symbolic_expressions
@@ -707,8 +684,8 @@ def test_arm64_sym_attribute_got():
     assert text_section.symbolic_expressions[4].symbol is sym
     assert text_section.symbolic_expressions[4].offset == 0
     assert text_section.symbolic_expressions[4].attributes == {
-        compat_proto.LO12,
-        compat_proto.GOT,
+        gtirb.SymbolicExpression.Attribute.LO12,
+        gtirb.SymbolicExpression.Attribute.GOT,
     }
 
 
@@ -721,14 +698,12 @@ def test_mips32_sym_attribute_hi_lo():
     sym = add_symbol(m, "foo", add_proxy_block(m))
 
     assembler = gtirb_rewriting.Assembler(m)
-    assembler.assemble(
-        """
+    assembler.assemble("""
         lui $t0, %pcrel_hi(foo)
         addiu $t1, $t0, %pcrel_lo(foo)
         lui $t0, %hi(foo)
         addiu $t1, $t0, %lo(foo)
-        """
-    )
+        """)
     result = assembler.finalize()
     text_section = result.text_section
 
@@ -737,8 +712,8 @@ def test_mips32_sym_attribute_hi_lo():
     assert text_section.symbolic_expressions[0].symbol is sym
     assert text_section.symbolic_expressions[0].offset == 0
     assert text_section.symbolic_expressions[0].attributes == {
-        compat_proto.HI,
-        compat_proto.PCREL,
+        gtirb.SymbolicExpression.Attribute.HI,
+        gtirb.SymbolicExpression.Attribute.PCREL,
     }
 
     assert 4 in text_section.symbolic_expressions
@@ -746,8 +721,8 @@ def test_mips32_sym_attribute_hi_lo():
     assert text_section.symbolic_expressions[4].symbol is sym
     assert text_section.symbolic_expressions[4].offset == 0
     assert text_section.symbolic_expressions[4].attributes == {
-        compat_proto.LO,
-        compat_proto.PCREL,
+        gtirb.SymbolicExpression.Attribute.LO,
+        gtirb.SymbolicExpression.Attribute.PCREL,
     }
 
     assert 8 in text_section.symbolic_expressions
@@ -755,7 +730,7 @@ def test_mips32_sym_attribute_hi_lo():
     assert text_section.symbolic_expressions[8].symbol is sym
     assert text_section.symbolic_expressions[8].offset == 0
     assert text_section.symbolic_expressions[8].attributes == {
-        compat_proto.HI,
+        gtirb.SymbolicExpression.Attribute.HI,
     }
 
     assert 12 in text_section.symbolic_expressions
@@ -765,7 +740,7 @@ def test_mips32_sym_attribute_hi_lo():
     assert text_section.symbolic_expressions[12].symbol is sym
     assert text_section.symbolic_expressions[12].offset == 0
     assert text_section.symbolic_expressions[12].attributes == {
-        compat_proto.LO,
+        gtirb.SymbolicExpression.Attribute.LO,
     }
 
 
@@ -777,12 +752,10 @@ def test_mips32_sym_attribute_got():
     sym = add_symbol(m, "foo", add_proxy_block(m))
 
     assembler = gtirb_rewriting.Assembler(m)
-    assembler.assemble(
-        """
+    assembler.assemble("""
         lw $t0, %got(foo)($gp)
         lw $t0, %call16(foo)($gp)
-        """
-    )
+        """)
     result = assembler.finalize()
     text_section = result.text_section
 
@@ -791,7 +764,7 @@ def test_mips32_sym_attribute_got():
     assert text_section.symbolic_expressions[0].symbol is sym
     assert text_section.symbolic_expressions[0].offset == 0
     assert text_section.symbolic_expressions[0].attributes == {
-        compat_proto.GOT,
+        gtirb.SymbolicExpression.Attribute.GOT,
     }
 
     assert 4 in text_section.symbolic_expressions
@@ -799,7 +772,7 @@ def test_mips32_sym_attribute_got():
     assert text_section.symbolic_expressions[4].symbol is sym
     assert text_section.symbolic_expressions[4].offset == 0
     assert text_section.symbolic_expressions[4].attributes == {
-        compat_proto.GOT,
+        gtirb.SymbolicExpression.Attribute.GOT,
     }
 
 
@@ -975,7 +948,7 @@ def test_assembler_errors(handler_behavior: DiagHandlerBehavior):
     )
     _, bi = add_text_section(m, address=0x1000)
     add_symbol(m, "blah", add_proxy_block(m))
-    add_symbol(m, "data", add_data_block(bi, b"\xFF"))
+    add_symbol(m, "data", add_data_block(bi, b"\xff"))
 
     diagnostic_mock = Mock(
         return_value=(handler_behavior == DiagHandlerBehavior.Handled)
@@ -1047,18 +1020,14 @@ def test_assembler_errors(handler_behavior: DiagHandlerBehavior):
         (4, 19),
     ):
         # This would be nice to support, but we don't right now.
-        assert not assembler.assemble(
-            textwrap.dedent(
-                """\
+        assert not assembler.assemble(textwrap.dedent("""\
                 .data
                 str1:
                     .string "Hello"
                     str1_len = (. - str1)
                 .text
                     movl $str1_len, %eax
-                """
-            )
-        )
+                """))
 
     with expect_error(
         gtirb_rewriting.UnsupportedAssemblyError,
@@ -1083,13 +1052,12 @@ def test_assembler_sections(file_format: gtirb.Module.FileFormat):
     elif file_format == gtirb.Module.FileFormat.PE:
         rdata_name = ".rdata"
     else:
-        assert False
+        pytest.fail(f"unexpected file format: {file_format}")
 
     _, m = create_test_module(file_format, gtirb.Module.ISA.X64)
 
     assembler = gtirb_rewriting.Assembler(m)
-    assembler.assemble(
-        f"""
+    assembler.assemble(f"""
         .data
         .ascii "hello"
 
@@ -1098,8 +1066,7 @@ def test_assembler_sections(file_format: gtirb.Module.FileFormat):
 
         .section my_text, "ax"
         ud2
-        """
-    )
+        """)
     result = assembler.finalize()
 
     assert set(result.sections) == {".text", ".data", rdata_name, "my_text"}
@@ -1151,7 +1118,7 @@ def test_assembler_sections(file_format: gtirb.Module.FileFormat):
     assert isinstance(mytext_section.blocks[0], gtirb.CodeBlock)
     assert mytext_section.blocks[0].offset == 0
     assert mytext_section.blocks[0].size == 2
-    assert mytext_section.data == b"\x0F\x0B"
+    assert mytext_section.data == b"\x0f\x0b"
 
 
 def test_alignment():
@@ -1353,13 +1320,13 @@ def test_string_and_ascii(nul_terminate):
     assert isinstance(byte_block, gtirb.DataBlock)
 
     if nul_terminate:
-        assert data_sect.data == b"hi\x00\x00\x2A"
+        assert data_sect.data == b"hi\x00\x00\x2a"
         assert (
             data_sect.block_types[str_block]
             == gtirb_rewriting.Assembler.Result.DataType.String
         )
     else:
-        assert data_sect.data == b"hi\x00\x2A"
+        assert data_sect.data == b"hi\x00\x2a"
         assert (
             data_sect.block_types[str_block]
             == gtirb_rewriting.Assembler.Result.DataType.ASCII
@@ -1376,12 +1343,10 @@ def test_cfi_procedure_implicit():
 
     assembler = gtirb_rewriting.Assembler(m, implicit_cfi_procedure=True)
 
-    assembler.assemble(
-        """
+    assembler.assemble("""
         nop
         .cfi_undefined 15
-        """
-    )
+        """)
 
     result = assembler.finalize()
     (b1,) = result.text_section.blocks
@@ -1414,8 +1379,7 @@ def test_cfi_instructions():
 
     assembler = gtirb_rewriting.Assembler(m, implicit_cfi_procedure=True)
 
-    assembler.assemble(
-        """
+    assembler.assemble("""
         nop
 
         # DW_CFA_def_cfa takes two unsigned LEB128 operands, so this would
@@ -1434,8 +1398,7 @@ def test_cfi_instructions():
         # .cfi_def_cfa_offset is not an actual CFI instruction and gets
         # lowered into one by the assembler.
         .cfi_def_cfa_offset -8
-        """
-    )
+        """)
 
     result = assembler.finalize()
     (b1,) = result.text_section.blocks
@@ -1467,14 +1430,12 @@ def test_cfi_procedure_explicit():
 
     assembler = gtirb_rewriting.Assembler(m, implicit_cfi_procedure=False)
 
-    assembler.assemble(
-        """
+    assembler.assemble("""
         .cfi_startproc
         nop
         .cfi_undefined 15
         .cfi_endproc
-        """
-    )
+        """)
 
     result = assembler.finalize()
     (b1,) = result.text_section.blocks
@@ -1520,18 +1481,14 @@ def test_line_numbers():
     )
 
     assembler = gtirb_rewriting.Assembler(m, trivially_unreachable=True)
-    assembler.assemble(
-        textwrap.dedent(
-            """\
+    assembler.assemble(textwrap.dedent("""\
             .byte 42   # one byte
             .quad 4    # eight bytes
 
             label:
             ud2        # two bytes
             nop
-            """
-        )
-    )
+            """))
     result = assembler.finalize()
 
     assert len(result.text_section.blocks) == 2
@@ -1551,8 +1508,7 @@ def test_line_numbers():
 
 @pytest.mark.parametrize("use_gtirb_as", (False, True))
 def test_create_ir(use_gtirb_as: bool, tmp_path: pathlib.Path):
-    asm = textwrap.dedent(
-        """\
+    asm = textwrap.dedent("""\
         .cfi_startproc
         .cfi_personality 0, personality
         .cfi_lsda 0, lsda
@@ -1565,8 +1521,7 @@ def test_create_ir(use_gtirb_as: bool, tmp_path: pathlib.Path):
         lsda:
         personality:
         .byte 42
-        """
-    )
+        """)
 
     if use_gtirb_as:
         asm_dest = tmp_path / "asm.s"
@@ -1614,13 +1569,13 @@ def test_create_ir(use_gtirb_as: bool, tmp_path: pathlib.Path):
     text = next(s for s in m.sections if s.name == ".text")
     assert len(text.byte_intervals) == 1
     (text_bi,) = text.byte_intervals
-    assert text_bi.contents == b"\x0F\x0B"
+    assert text_bi.contents == b"\x0f\x0b"
     (text_block,) = text_bi.blocks
 
     data = next(s for s in m.sections if s.name == ".data")
     assert len(data.byte_intervals) == 1
     (data_bi,) = data.byte_intervals
-    assert data_bi.contents == b"\x2A"
+    assert data_bi.contents == b"\x2a"
 
     (personality_sym,) = m.symbols_named("personality")
     (lsda_sym,) = m.symbols_named("lsda")
@@ -1657,16 +1612,12 @@ def test_cfi_startproc_simple_assembly():
             True,
         )
     )
-    assembler.assemble(
-        textwrap.dedent(
-            """\
+    assembler.assemble(textwrap.dedent("""\
             .cfi_startproc simple
             .cfi_def_cfa 7, 8
             ud2
             .cfi_endproc
-            """
-        )
-    )
+            """))
     result = assembler.finalize()
 
     assert _startproc_directives(result) == [

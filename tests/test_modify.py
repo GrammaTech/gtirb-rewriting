@@ -54,7 +54,7 @@ def test_return_cache():
     #  ret
     foo_sym = add_symbol(m, "foo", add_proxy_block(m))
     b1 = add_code_block(bi, b"\x75\x00", {1: gtirb.SymAddrConst(0, foo_sym)})
-    b2 = add_code_block(bi, b"\xC3")
+    b2 = add_code_block(bi, b"\xc3")
 
     return_proxy = add_proxy_block(m)
     add_edge(
@@ -98,7 +98,7 @@ def test_return_cache_decorator():
     orig_cfg = ir.cfg
 
     b1 = add_code_block(bi, b"\x90")
-    b2 = add_code_block(bi, b"\xC3")
+    b2 = add_code_block(bi, b"\xc3")
     edge1 = add_edge(ir.cfg, b1, b2, gtirb.Edge.Type.Fallthrough)
 
     with gtirb_rewriting._modify.make_return_cache(ir) as return_cache:
@@ -351,8 +351,8 @@ def test_modify_cache():
     # This mimics:
     #  ret
     #  ud2
-    b1 = add_code_block(bi, b"\xC3")
-    b2 = add_code_block(bi, b"\x0F\x0B")
+    b1 = add_code_block(bi, b"\xc3")
+    b2 = add_code_block(bi, b"\x0f\x0b")
     func = add_function_object(m, "func", b1)
 
     with gtirb_rewriting._modify.make_modify_cache(m, [func]) as modify_cache:
@@ -371,7 +371,7 @@ def test_split_block_simple():
     )
     _, bi = add_text_section(m, address=0x1000)
 
-    b1 = add_code_block(bi, b"\x90\xC3")
+    b1 = add_code_block(bi, b"\x90\xc3")
     b2 = add_code_block(bi, b"\x90")
     begin_sym = gtirb.Symbol("begin_sym", payload=b1, at_end=False, module=m)
     end_sym = gtirb.Symbol("end_sym", payload=b1, at_end=True, module=m)
@@ -435,7 +435,7 @@ def test_split_block_begin():
     )
     _, bi = add_text_section(m, address=0x1000)
 
-    b1 = add_code_block(bi, b"\x90\xC3")
+    b1 = add_code_block(bi, b"\x90\xc3")
     func = add_function_object(m, "b1", b1)
 
     m.aux_data["alignment"].data[b1] = 4
@@ -502,9 +502,9 @@ def test_split_block_end_with_call():
     )
     _, bi = add_text_section(m, address=0x1000)
 
-    func1_b1 = add_code_block(bi, b"\xC3")
-    func2_b1 = add_code_block(bi, b"\xE8\x00\x00\x00\x00")
-    func2_b2 = add_code_block(bi, b"\x0F\x0B")
+    func1_b1 = add_code_block(bi, b"\xc3")
+    func2_b1 = add_code_block(bi, b"\xe8\x00\x00\x00\x00")
+    func2_b2 = add_code_block(bi, b"\x0f\x0b")
     func1 = add_function_object(m, "func1", func1_b1)
     func2 = add_function_object(m, "func2", func2_b1, {func2_b2})
 
@@ -561,7 +561,7 @@ def test_split_block_end_with_jump():
     )
     _, bi = add_text_section(m, address=0x1000)
 
-    b1 = add_code_block(bi, b"\xEB\x00")
+    b1 = add_code_block(bi, b"\xeb\x00")
     b2 = add_code_block(bi, b"\x90")
     add_symbol(m, "next", b2)
 
@@ -603,7 +603,7 @@ def test_split_blocks_proc_begin():
     )
     _, bi = add_text_section(m, address=0x1000)
 
-    b1 = add_code_block(bi, b"\xC3")
+    b1 = add_code_block(bi, b"\xc3")
 
     add_edge(ir.cfg, b1, add_proxy_block(m), gtirb.EdgeType.Return)
     func = add_function_object(m, "func", b1, {b1})
@@ -655,7 +655,7 @@ def test_split_blocks_proc_end():
     )
     _, bi = add_text_section(m, address=0x1000)
 
-    b1 = add_code_block(bi, b"\xC3")
+    b1 = add_code_block(bi, b"\xc3")
 
     add_edge(ir.cfg, b1, add_proxy_block(m), gtirb.EdgeType.Return)
     func = add_function_object(m, "func", b1, {b1})
@@ -706,7 +706,7 @@ def test_join_blocks_procs_end():
     _, bi = add_text_section(m, address=0x1000)
 
     b1 = add_code_block(bi, b"")
-    b2 = add_code_block(bi, b"\xC3")
+    b2 = add_code_block(bi, b"\xc3")
 
     add_edge(ir.cfg, b1, b2, gtirb.EdgeType.Fallthrough)
     add_edge(ir.cfg, b2, add_proxy_block(m), gtirb.EdgeType.Return)
@@ -751,7 +751,7 @@ def test_join_blocks_procs_begin():
     )
     _, bi = add_text_section(m, address=0x1000)
 
-    b1 = add_code_block(bi, b"\xC3")
+    b1 = add_code_block(bi, b"\xc3")
     b2 = add_code_block(bi, b"")
 
     add_edge(ir.cfg, b1, add_proxy_block(m), gtirb.EdgeType.Return)
@@ -858,9 +858,9 @@ def test_join_blocks_zero_sized():
     )
     _, bi = add_text_section(m, address=0x1000)
 
-    b0 = add_code_block(bi, b"\xE8\x00")
+    b0 = add_code_block(bi, b"\xe8\x00")
     b1 = add_code_block(bi, b"")
-    b2 = add_code_block(bi, b"\xE8\x00")
+    b2 = add_code_block(bi, b"\xe8\x00")
     b3 = add_code_block(bi, b"\x59")
     add_edge(ir.cfg, b0, b2, gtirb.EdgeType.Branch)
     add_edge(ir.cfg, b1, b2, gtirb.EdgeType.Fallthrough)
@@ -1038,7 +1038,7 @@ def test_remove_blocks_with_important_cfi_directives():
 
     b1 = add_code_block(bi, b"\x90")
     b2 = add_data_block(bi, b"\x90")
-    b3 = add_code_block(bi, b"\xC3")
+    b3 = add_code_block(bi, b"\xc3")
     func = add_function_object(m, "func", b1, {b3})
 
     m.aux_data["cfiDirectives"].data = {
@@ -1146,16 +1146,16 @@ def test_edit_byte_interval_simple():
 
     sym = add_symbol(m, "sym")
 
-    b1 = add_code_block(bi, b"\xE8\x00", {1: gtirb.SymAddrConst(0, sym)})
+    b1 = add_code_block(bi, b"\xe8\x00", {1: gtirb.SymAddrConst(0, sym)})
     b2 = add_code_block(bi, b"")
     b3 = add_code_block(bi, b"")
-    b4 = add_code_block(bi, b"\xE8\x00", {1: gtirb.SymAddrConst(0, sym)})
+    b4 = add_code_block(bi, b"\xe8\x00", {1: gtirb.SymAddrConst(0, sym)})
     m.aux_data["comments"].data[gtirb.Offset(bi, 0)] = "0"
     m.aux_data["comments"].data[gtirb.Offset(bi, 2)] = "2"
 
     gtirb_rewriting._modify.edit_byte_interval(bi, 2, 0, b"\x90\x90", {b2})
 
-    assert bi.contents == b"\xE8\x00\x90\x90\xE8\x00"
+    assert bi.contents == b"\xe8\x00\x90\x90\xe8\x00"
     assert bi.size == 6
 
     assert b1.offset == 0
@@ -1187,14 +1187,14 @@ def test_edit_byte_interval_replace():
     sym1 = add_symbol(m, "sym1")
     sym2 = add_symbol(m, "sym2")
 
-    b1 = add_code_block(bi, b"\xE8\x00", {1: gtirb.SymAddrConst(0, sym1)})
-    b2 = add_code_block(bi, b"\xEB\x00", {1: gtirb.SymAddrConst(0, sym2)})
+    b1 = add_code_block(bi, b"\xe8\x00", {1: gtirb.SymAddrConst(0, sym1)})
+    b2 = add_code_block(bi, b"\xeb\x00", {1: gtirb.SymAddrConst(0, sym2)})
     m.aux_data["comments"].data[gtirb.Offset(bi, 0)] = "0"
     m.aux_data["comments"].data[gtirb.Offset(bi, 2)] = "2"
 
     gtirb_rewriting._modify.edit_byte_interval(bi, 0, 2, b"", {b1})
 
-    assert bi.contents == b"\xEB\x00"
+    assert bi.contents == b"\xeb\x00"
     assert bi.size == 2
 
     assert b1.offset == 0

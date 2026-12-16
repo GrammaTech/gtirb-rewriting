@@ -344,27 +344,19 @@ class _IA32(ABI):
             stack_adjustment += 4
 
         if constraints.align_stack:
-            prologue.append(
-                _AsmSnippet(
-                    """
+            prologue.append(_AsmSnippet("""
                     push   %eax
                     mov    %esp, %eax
                     lea    -0x80(%esp), %esp
                     and    $-0x10, %esp
                     push   %eax
                     push   %eax
-                    """
-                )
-            )
-            epilogue.append(
-                _AsmSnippet(
-                    """
+                    """))
+            epilogue.append(_AsmSnippet("""
                     pop    %eax
                     mov    %eax, %esp
                     pop    %eax
-                    """
-                )
-            )
+                    """))
             # TODO: We don't know how much the stack may be adjusted by the
             #       snippet.
             knows_stack_adjustment = False
@@ -459,27 +451,19 @@ class _X86_64(ABI):
             stack_adjustment += 8
 
         if constraints.align_stack:
-            prologue.append(
-                _AsmSnippet(
-                    """
+            prologue.append(_AsmSnippet("""
                     pushq   %rax
                     movq    %rsp, %rax
                     leaq    -0x80(%rsp), %rsp
                     andq    $-0x10, %rsp
                     pushq   %rax
                     pushq   %rax
-                    """
-                )
-            )
-            epilogue.append(
-                _AsmSnippet(
-                    """
+                    """))
+            epilogue.append(_AsmSnippet("""
                     popq    %rax
                     movq    %rax, %rsp
                     popq    %rax
-                    """
-                )
-            )
+                    """))
             # TODO: We don't know how much the stack may be adjusted by the
             #       snippet.
             knows_stack_adjustment = False
@@ -698,21 +682,15 @@ class _ARM64_ELF(ABI):
         if constraints.clobbers_flags:
             assert flags_reg is not None
 
-            prologue.append(
-                _AsmSnippet(
-                    f"""
+            prologue.append(_AsmSnippet(f"""
                     mrs {flags_reg}, nzcv
                     str {flags_reg}, [sp, #-16]!
-                    """
-                )
-            )
+                    """))
             epilogue.append(
-                _AsmSnippet(
-                    f"""
+                _AsmSnippet(f"""
                     ldr {flags_reg}, [sp], #16
                     msr nzcv, {flags_reg}
-                    """
-                ),
+                    """),
             )
             stack_adjustment += 16
 
@@ -741,7 +719,7 @@ class _ARM64_ELF(ABI):
         return results
 
     def nop(self) -> bytes:
-        return b"\x1F\x20\x03\xD5"
+        return b"\x1f\x20\x03\xd5"
 
     def caller_saved_registers(self) -> Set[Register]:
         results = {

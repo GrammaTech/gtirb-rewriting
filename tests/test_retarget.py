@@ -60,15 +60,15 @@ def test_retarget_intern_symbol_to_extern_symbol(use_rwc: bool):
 
     b1 = add_code_block(
         bi,
-        b"\x48\x8B\x04\x25\x00\x00\x00\x00\xE8\x00\x00\x00\x00",
+        b"\x48\x8b\x04\x25\x00\x00\x00\x00\xe8\x00\x00\x00\x00",
         {
             (4, 4): gtirb.SymAddrConst(0, local_func_sym),
             (9, 4): gtirb.SymAddrConst(0, local_func_sym),
         },
     )
     main_sym.referent = b1
-    b2 = add_code_block(bi, b"\xC3")
-    b3 = add_code_block(bi, b"\x0F\x0B")
+    b2 = add_code_block(bi, b"\xc3")
+    b3 = add_code_block(bi, b"\x0f\x0b")
     local_func_sym.referent = b3
 
     fallthrough_edge = add_edge(ir.cfg, b1, b2, gtirb.EdgeType.Fallthrough)
@@ -131,7 +131,7 @@ def test_retarget_extern_symbol_to_intern_symbol(use_rwc: bool):
 
     b1 = add_code_block(
         bi,
-        b"\x48\x8B\x04\x25\x00\x00\x00\x00\xE8\x00\x00\x00\x00",
+        b"\x48\x8b\x04\x25\x00\x00\x00\x00\xe8\x00\x00\x00\x00",
         {
             (4, 4): gtirb.SymAddrConst(
                 0, extern_func_sym, {gtirb.SymbolicExpression.Attribute.PLT}
@@ -142,8 +142,8 @@ def test_retarget_extern_symbol_to_intern_symbol(use_rwc: bool):
         },
     )
     main_sym.referent = b1
-    b2 = add_code_block(bi, b"\xC3")
-    b3 = add_code_block(bi, b"\x0F\x0B")
+    b2 = add_code_block(bi, b"\xc3")
+    b3 = add_code_block(bi, b"\x0f\x0b")
     local_func_sym.referent = b3
 
     add_edge(ir.cfg, b1, extern_func_sym.referent, gtirb.EdgeType.Call)

@@ -24,7 +24,6 @@
 Edit a single block's contents.
 """
 
-
 import logging
 from typing import Container, List, MutableMapping, Optional, Set
 
