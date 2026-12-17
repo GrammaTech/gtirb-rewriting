@@ -24,8 +24,6 @@
 Remove a block from a byte interval.
 """
 
-from typing import List, Optional
-
 import gtirb
 
 import gtirb_rewriting._auxdata as _auxdata
@@ -46,9 +44,9 @@ def _can_remove_block(
     cache: ModifyCache,
     block: gtirb.ByteBlock,
     retarget_to_proxy: bool,
-    prev_block: Optional[gtirb.ByteBlock],
-    next_block: Optional[gtirb.ByteBlock],
-    cfi_directives: List[_auxdata.CFIDirectiveType],
+    prev_block: gtirb.ByteBlock | None,
+    next_block: gtirb.ByteBlock | None,
+    cfi_directives: list[_auxdata.CFIDirectiveType],
 ) -> bool:
     """
     Determines if a block can be removed or needs to be kept in the IR as a
@@ -107,7 +105,7 @@ def _can_remove_block(
 
 
 def _retarget_incoming_edges(
-    block: gtirb.ByteBlock, target_node: Optional[gtirb.CfgNode]
+    block: gtirb.ByteBlock, target_node: gtirb.CfgNode | None
 ):
     """
     Retargets all of the incoming edges to the bock to another block, or a
@@ -149,7 +147,7 @@ def _remove_outgoing_edges(cache: ModifyCache, block: gtirb.ByteBlock) -> None:
 
 def _required_cfi_directives(
     block: gtirb.ByteBlock,
-) -> List[_auxdata.CFIDirectiveType]:
+) -> list[_auxdata.CFIDirectiveType]:
     """
     Determine which CFI directives in a block must be kept for correctness.
     """
@@ -169,8 +167,8 @@ def _required_cfi_directives(
     # We need to keep start/end proc directives and remember/restore state
     # directives, but we also want to drop anything between a balanced
     # start/end proc pair (including the start/end proc directives).
-    results: List[_auxdata.CFIDirectiveType] = []
-    procedure_directives: List[_auxdata.CFIDirectiveType] = []
+    results: list[_auxdata.CFIDirectiveType] = []
+    procedure_directives: list[_auxdata.CFIDirectiveType] = []
     for _, directives in sorted(displacement_map.items()):
         for directive in directives:
             append_to = procedure_directives or results
@@ -191,9 +189,9 @@ def _required_cfi_directives(
 
 def _remove_cfi_directives(
     block: gtirb.ByteBlock,
-    keep_directives: List[_auxdata.CFIDirectiveType],
-    prev_block: Optional[gtirb.ByteBlock],
-    next_block: Optional[gtirb.ByteBlock],
+    keep_directives: list[_auxdata.CFIDirectiveType],
+    prev_block: gtirb.ByteBlock | None,
+    next_block: gtirb.ByteBlock | None,
 ) -> None:
     """
     Removes CFI directives that are in the block, except those specified in
@@ -231,7 +229,7 @@ def _remove_cfi_directives(
 def _update_functions_aux_data(
     cache: ModifyCache,
     block: gtirb.ByteBlock,
-    next_block: Optional[gtirb.ByteBlock],
+    next_block: gtirb.ByteBlock | None,
 ) -> None:
     """
     Updates the aux data tables relating to functions for the removal.
@@ -267,7 +265,7 @@ def _update_functions_aux_data(
 
 
 def _update_module_entrypoints(
-    block: gtirb.ByteBlock, next_block: Optional[gtirb.ByteBlock]
+    block: gtirb.ByteBlock, next_block: gtirb.ByteBlock | None
 ) -> None:
     """
     Update entrypoints to point to the next block. This includes ELF
@@ -295,7 +293,7 @@ def _update_module_entrypoints(
 
 
 def _update_pe_safe_seh(
-    block: gtirb.ByteBlock, next_block: Optional[gtirb.ByteBlock]
+    block: gtirb.ByteBlock, next_block: gtirb.ByteBlock | None
 ) -> None:
     """
     Update the safe SEH aux data to flag the next block as safe if the

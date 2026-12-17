@@ -27,7 +27,8 @@ import shutil
 import sys
 import textwrap
 from abc import ABC, abstractmethod
-from typing import Any, Iterable, List, Mapping, Optional, Tuple, Type, Union
+from collections.abc import Iterable, Mapping
+from typing import Any
 
 import entrypoints as entrypoints_module
 import gtirb
@@ -75,7 +76,7 @@ class PassDriver(ABC):
 
     def extra_libraries(
         self, module: gtirb.Module
-    ) -> Iterable[Union[str, os.PathLike]]:
+    ) -> Iterable[str | os.PathLike]:
         """
         Extra libraries that must be present in the same folder as the binary.
         Optional.
@@ -83,7 +84,7 @@ class PassDriver(ABC):
         """
         return ()
 
-    def description(self) -> Optional[str]:
+    def description(self) -> str | None:
         """
         A description of what the pass does. Optional.
         """
@@ -99,7 +100,7 @@ class _EntryPointCompatible(Protocol):
     def name(self) -> str: ...
 
     @property
-    def distro(self) -> Optional[entrypoints_module.Distribution]: ...
+    def distro(self) -> entrypoints_module.Distribution | None: ...
 
     def load(self) -> Any: ...
 
@@ -111,7 +112,7 @@ class _PassEntryPointAdaptor:
     """
 
     def __init__(
-        self, name: str, pass_or_driver: Type[Union[Pass, PassDriver]]
+        self, name: str, pass_or_driver: type[Pass | PassDriver]
     ) -> None:
         self.pass_or_driver = pass_or_driver
         self.name = name
@@ -129,7 +130,7 @@ class _PassDriverAdaptor(PassDriver):
     def __init__(self, pass_: Pass) -> None:
         self.pass_ = pass_
 
-    def description(self) -> Optional[str]:
+    def description(self) -> str | None:
         return self.pass_.__doc__
 
     def create_pass(self, args: argparse.Namespace, ir: gtirb.IR) -> Pass:
@@ -142,7 +143,7 @@ def _make_version_string(entrypoints: Iterable[_EntryPointCompatible]) -> str:
     entrypoints.
     """
 
-    versions: List[str] = []
+    versions: list[str] = []
     versions.append(f"gtirb {gtirb.__version__}")
     versions.append(f"gtirb_capstone {gtirb_capstone.__version__}")
     versions.append(f"gtirb_functions {gtirb_functions.__version__}")
@@ -163,7 +164,7 @@ class _ListPassesAction(argparse.Action):
     def __init__(
         self,
         option_strings,
-        entrypoints: List[_EntryPointCompatible],
+        entrypoints: list[_EntryPointCompatible],
         dest=argparse.SUPPRESS,
         default=argparse.SUPPRESS,
         help=None,
@@ -208,7 +209,7 @@ class _ListPassesAction(argparse.Action):
 def _driver_core(
     entrypoints: Iterable[_EntryPointCompatible],
     is_generic_driver: bool,
-    argv: List[str],
+    argv: list[str],
 ) -> None:
     """
     The implementation of the gtirb-rewriting driver.
@@ -220,7 +221,7 @@ def _driver_core(
 
     logging.basicConfig(format="%(message)s")
 
-    description: Optional[str] = None
+    description: str | None = None
     if is_generic_driver:
         description = "gtirb-rewriting driver"
         prog = "gtirb-rewriting"
@@ -246,7 +247,7 @@ def _driver_core(
             passes_ap.error("pass names cannot be repeated")
 
         entrypoints_by_name = {ep.name: ep for ep in entrypoints}
-        loaded_drivers: List[Tuple[_EntryPointCompatible, PassDriver]] = []
+        loaded_drivers: list[tuple[_EntryPointCompatible, PassDriver]] = []
         for name in passes_args.passes:
             ep = entrypoints_by_name[name]
             try:
@@ -322,9 +323,9 @@ def _driver_core(
 
 
 def main(
-    name_or_class: Union[str, Type[Pass], Type[PassDriver]],
+    name_or_class: str | type[Pass] | type[PassDriver],
     *,
-    argv: List[str] = sys.argv,
+    argv: list[str] = sys.argv,
 ) -> None:
     """
     Provides a standard command-line driver for a single rewriting transform.
@@ -349,8 +350,8 @@ def main(
 
 def generic_main(
     *,
-    argv: List[str] = sys.argv,
-    extra: Optional[Mapping[str, Union[Type[Pass], Type[PassDriver]]]] = None,
+    argv: list[str] = sys.argv,
+    extra: Mapping[str, type[Pass] | type[PassDriver]] | None = None,
 ) -> None:
     """
     The generic gtirb-rewriting driver, used to implement the gtirb-rewriting
@@ -358,7 +359,7 @@ def generic_main(
     :param argv: The argv to use (defaults to sys.argv).
     :param extra: Extra passes or pass drivers to register.
     """
-    entrypoints: List[_EntryPointCompatible] = []
+    entrypoints: list[_EntryPointCompatible] = []
     entrypoints.extend(entrypoints_module.get_group_all("gtirb_rewriting"))
     if extra:
         entrypoints.extend(

@@ -22,7 +22,6 @@
 
 import argparse
 import sys
-from typing import List
 
 import gtirb
 
@@ -51,7 +50,7 @@ def enum_names(enum_type, ignore=()):
     return [v.name.lower() for v in members if v not in ignore]
 
 
-def main(argv: List[str] = sys.argv[1:]) -> None:
+def main(argv: list[str] = sys.argv[1:]) -> None:
     ap = argparse.ArgumentParser(description="convert assembly to GTIRB")
     ap.add_argument("asm", type=argparse.FileType("rt"), help="input assembly")
     ap.add_argument("gtirb", type=argparse.FileType("wb"), help="output GTIRB")

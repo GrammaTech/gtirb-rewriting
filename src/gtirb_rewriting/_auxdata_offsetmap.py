@@ -20,10 +20,9 @@
 # reflect the position or policy of the Government and no official
 # endorsement should be inferred.
 
-from typing import Any, Dict, Tuple, cast
+from typing import Any, cast, get_args
 
 import gtirb
-from typing_extensions import get_args
 
 import gtirb_rewriting._auxdata as _auxdata
 
@@ -32,7 +31,7 @@ from ._auxdata import ContainerT, DataT, TableDefinition
 
 
 def _make_offsetmap_table(
-    table: TableDefinition[ContainerT, Dict[gtirb.Offset, DataT]],
+    table: TableDefinition[ContainerT, dict[gtirb.Offset, DataT]],
 ) -> TableDefinition[ContainerT, OffsetMapping[DataT]]:
     """
     Creates a table definition that will ensure that the table data is an
@@ -66,7 +65,7 @@ padding = _make_offsetmap_table(_auxdata.padding)
 # tuple of OffsetMapping[Any]. It's not actually the truth, but it's more
 # useful and results in less noise.
 OFFSETMAP_AUX_DATA_TABLES = cast(
-    Tuple[TableDefinition[gtirb.Module, OffsetMapping[Any]], ...],
+    tuple[TableDefinition[gtirb.Module, OffsetMapping[Any]], ...],
     (
         comments,
         padding,

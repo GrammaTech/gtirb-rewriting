@@ -23,7 +23,7 @@
 # Mock utilities for the entrypoints module
 
 import contextlib
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 import entrypoints as entrypoints_module
 

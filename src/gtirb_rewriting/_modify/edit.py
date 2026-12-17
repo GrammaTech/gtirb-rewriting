@@ -25,7 +25,7 @@ Edit a single block's contents.
 """
 
 import logging
-from typing import Container, List, MutableMapping, Optional, Set
+from collections.abc import Container, MutableMapping
 
 import gtirb
 from more_itertools import pairwise
@@ -100,7 +100,7 @@ def _update_patch_return_edges_to_match(
     cache: ModifyCache,
     block: gtirb.CodeBlock,
     new_cfg: gtirb.CFG,
-    new_proxy_blocks: Set[gtirb.ProxyBlock],
+    new_proxy_blocks: set[gtirb.ProxyBlock],
 ) -> None:
     """
     Finds all return edges in a patch and updates them to match the function
@@ -120,7 +120,7 @@ def _update_patch_return_edges_to_match(
     if not func_uuid:
         return
 
-    return_targets: Set[gtirb.CfgNode] = set()
+    return_targets: set[gtirb.CfgNode] = set()
     for func_block in _get_function_blocks(block.module, func_uuid):
         return_targets.update(
             edge.target
@@ -151,7 +151,7 @@ def delete(
     offset: int,
     length: int,
     retarget_to_proxy: bool = False,
-) -> Optional[gtirb.ByteBlock]:
+) -> gtirb.ByteBlock | None:
     """
     Deletes code from a block, potentially deleting the whole block.
     """
@@ -357,7 +357,7 @@ def insert(
 
 def _cleanup_modified_blocks(
     cache: ModifyCache,
-    blocks: List[gtirb.ByteBlock],
+    blocks: list[gtirb.ByteBlock],
 ) -> gtirb.ByteBlock:
     """
     Cleans up any zero-sized blocks that might have been generated during

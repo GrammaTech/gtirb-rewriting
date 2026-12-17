@@ -19,8 +19,9 @@
 # N68335-17-C-0700.  The content of the information does not necessarily
 # reflect the position or policy of the Government and no official
 # endorsement should be inferred.
+from collections.abc import Iterator, Sequence
 from enum import Enum, auto
-from typing import Iterator, Optional, Pattern, Sequence, Set, Union
+from re import Pattern
 
 import gtirb
 import gtirb_functions
@@ -67,7 +68,7 @@ class Scope:
     should be applied.
     """
 
-    def _known_targets(self) -> Optional[Set[gtirb.ByteBlock]]:
+    def _known_targets(self) -> set[gtirb.ByteBlock] | None:
         """
         The set of blocks that this scope can modify, if it can be determined
         from just the scope's state.
@@ -77,7 +78,7 @@ class Scope:
     def _block_matches(
         self,
         module: gtirb.Module,
-        func: Optional[gtirb_functions.Function],
+        func: gtirb_functions.Function | None,
         block: gtirb.ByteBlock,
     ) -> bool:
         """
@@ -105,7 +106,7 @@ class Scope:
     def _potential_offsets(
         self,
         block: gtirb.ByteBlock,
-        disassembly: Optional[Sequence[capstone.CsInsn]],
+        disassembly: Sequence[capstone.CsInsn] | None,
     ) -> Iterator[int]:
         """
         Returns an iterator of all the potential offsets in the block where
@@ -127,7 +128,7 @@ class AllBlocksScope(Scope):
     def __init__(
         self,
         position: BlockPosition,
-        exclude_functions: Optional[Set[Union[str, Pattern]]] = None,
+        exclude_functions: set[str | Pattern] | None = None,
     ):
         self.position = position
         self.exclude_functions = exclude_functions
@@ -135,7 +136,7 @@ class AllBlocksScope(Scope):
     def _block_matches(
         self,
         module: gtirb.Module,
-        func: Optional[gtirb_functions.Function],
+        func: gtirb_functions.Function | None,
         block: gtirb.ByteBlock,
     ) -> bool:
         if not isinstance(block, gtirb.CodeBlock):
@@ -152,7 +153,7 @@ class AllBlocksScope(Scope):
     def _potential_offsets(
         self,
         block: gtirb.ByteBlock,
-        disassembly: Optional[Sequence[capstone.CsInsn]],
+        disassembly: Sequence[capstone.CsInsn] | None,
     ) -> Iterator[int]:
         assert isinstance(block, gtirb.CodeBlock)
         return _potential_offsets_in_block(self.position, block, disassembly)
@@ -167,13 +168,13 @@ class SingleBlockScope(Scope):
         self.block = block
         self.position = position
 
-    def _known_targets(self) -> Optional[Set[gtirb.ByteBlock]]:
+    def _known_targets(self) -> set[gtirb.ByteBlock] | None:
         return {self.block}
 
     def _block_matches(
         self,
         module: gtirb.Module,
-        func: Optional[gtirb_functions.Function],
+        func: gtirb_functions.Function | None,
         block: gtirb.ByteBlock,
     ) -> bool:
         return self.block == block
@@ -184,7 +185,7 @@ class SingleBlockScope(Scope):
     def _potential_offsets(
         self,
         block: gtirb.ByteBlock,
-        disassembly: Optional[Sequence[capstone.CsInsn]],
+        disassembly: Sequence[capstone.CsInsn] | None,
     ) -> Iterator[int]:
         assert isinstance(block, gtirb.CodeBlock)
         return _potential_offsets_in_block(self.position, block, disassembly)
@@ -214,7 +215,7 @@ class AllFunctionsScope(Scope):
         self,
         position: FunctionPosition,
         block_position: BlockPosition,
-        functions: Optional[Set[Union[str, Pattern]]] = None,
+        functions: set[str | Pattern] | None = None,
     ):
         self.position = position
         self.block_position = block_position
@@ -223,7 +224,7 @@ class AllFunctionsScope(Scope):
     def _block_matches(
         self,
         module: gtirb.Module,
-        func: Optional[gtirb_functions.Function],
+        func: gtirb_functions.Function | None,
         block: gtirb.ByteBlock,
     ) -> bool:
         if func is None:
@@ -255,7 +256,7 @@ class AllFunctionsScope(Scope):
     def _potential_offsets(
         self,
         block: gtirb.ByteBlock,
-        disassembly: Optional[Sequence[capstone.CsInsn]],
+        disassembly: Sequence[capstone.CsInsn] | None,
     ) -> Iterator[int]:
         assert isinstance(block, gtirb.CodeBlock)
         return _potential_offsets_in_block(
@@ -274,13 +275,13 @@ class _SpecificLocationScope(Scope):
         self.offset = offset
         self.replacement_length = replacement_length
 
-    def _known_targets(self) -> Optional[Set[gtirb.ByteBlock]]:
+    def _known_targets(self) -> set[gtirb.ByteBlock] | None:
         return {self.block}
 
     def _block_matches(
         self,
         module: gtirb.Module,
-        func: Optional[gtirb_functions.Function],
+        func: gtirb_functions.Function | None,
         block: gtirb.ByteBlock,
     ) -> bool:
         return self.block == block
@@ -294,7 +295,7 @@ class _SpecificLocationScope(Scope):
     def _potential_offsets(
         self,
         block: gtirb.ByteBlock,
-        disassembly: Optional[Sequence[capstone.CsInsn]],
+        disassembly: Sequence[capstone.CsInsn] | None,
     ) -> Iterator[int]:
         yield self.offset
 
@@ -302,7 +303,7 @@ class _SpecificLocationScope(Scope):
 def _potential_offsets_in_block(
     block_position: BlockPosition,
     block: gtirb.CodeBlock,
-    disassembly: Optional[Sequence[capstone.CsInsn]],
+    disassembly: Sequence[capstone.CsInsn] | None,
 ) -> Iterator[int]:
     if block_position == BlockPosition.ENTRY:
         yield 0
@@ -329,7 +330,7 @@ def _potential_offsets_in_block(
 def pattern_match(
     module: gtirb.Module,
     func: gtirb_functions.Function,
-    match_set: Set[Union[str, Pattern]],
+    match_set: set[str | Pattern],
 ) -> bool:
     """
     Determines if a function matches a set of regex patterns or literal names.

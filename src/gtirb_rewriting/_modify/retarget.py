@@ -20,7 +20,7 @@
 # reflect the position or policy of the Government and no official
 # endorsement should be inferred.
 
-from typing import Dict, Iterable
+from collections.abc import Iterable
 
 import gtirb
 from gtirb_capstone.capstone_compatibility import capstone
@@ -35,7 +35,7 @@ from .edit import AmbiguousIRError
 
 def retarget_symbol_uses(
     module: gtirb.Module,
-    retargeted_symbols: Dict[gtirb.Symbol, gtirb.Symbol],
+    retargeted_symbols: dict[gtirb.Symbol, gtirb.Symbol],
     decoder: GtirbInstructionDecoder,
 ) -> None:
     """

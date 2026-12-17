@@ -20,7 +20,7 @@
 # reflect the position or policy of the Government and no official
 # endorsement should be inferred.
 
-from typing import TYPE_CHECKING, Dict, List, Tuple
+from typing import TYPE_CHECKING
 
 import gtirb
 
@@ -65,7 +65,7 @@ def _verify_independence(result: "Assembler.Result"):
 
 def _add_empty_dynamic_section(
     module: gtirb.Module,
-    section_properties: Dict[gtirb.Section, Tuple[int, int]],
+    section_properties: dict[gtirb.Section, tuple[int, int]],
 ) -> None:
     """
     Adds an empty .dynamic section to the binary, which is required to tell
@@ -164,12 +164,12 @@ def create_gtirb(result: "Assembler.Result") -> gtirb.IR:
 
 def create_cfi_directives(
     result: "Assembler.Result",
-) -> OffsetMapping[List[CFIDirectiveType]]:
+) -> OffsetMapping[list[CFIDirectiveType]]:
     """
     Creates the cfiDirectives aux data table for an assembler result.
     """
 
-    directives = OffsetMapping[List[CFIDirectiveType]]()
+    directives = OffsetMapping[list[CFIDirectiveType]]()
 
     def append_instruction(offset: gtirb.Offset, inst: CFIDirectiveType):
         directives.setdefault(offset, []).append(inst)

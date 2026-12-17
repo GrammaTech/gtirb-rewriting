@@ -22,8 +22,8 @@
 
 import dataclasses
 import inspect
+from collections.abc import Callable
 from functools import partial
-from typing import Callable, List, Optional
 
 import gtirb
 import gtirb_functions
@@ -40,21 +40,21 @@ class InsertionContext:
     """
 
     module: gtirb.Module
-    function: Optional[gtirb_functions.Function]
+    function: gtirb_functions.Function | None
     block: gtirb.ByteBlock
     offset: int
     """
     The byte offset of the insertion, relative to the start of the block.
     """
 
-    stack_adjustment: Optional[int] = None
+    stack_adjustment: int | None = None
     """
     The amount that the stack has been adjusted to allow for the insertion.
     A value of None means that it is unknown how much it has been affected
     (which can happen with the align_stack constraint).
     """
 
-    scratch_registers: List[Register] = dataclasses.field(default_factory=list)
+    scratch_registers: list[Register] = dataclasses.field(default_factory=list)
     """
     Scratch registers, as requested by the patch's constraints.
     """
@@ -105,7 +105,7 @@ class Patch:
     def __init__(self, constraints: Constraints):
         self.constraints = constraints
 
-    def get_asm(self, insertion_context: InsertionContext) -> Optional[str]:
+    def get_asm(self, insertion_context: InsertionContext) -> str | None:
         """
         Returns the assembly string for the patch.
 
@@ -122,7 +122,7 @@ class Patch:
 
     @classmethod
     def from_function(
-        cls, func: Callable, constraints: Optional[Constraints] = None
+        cls, func: Callable, constraints: Constraints | None = None
     ):
         """
         Creates a Patch from a callable that has been decorated with the

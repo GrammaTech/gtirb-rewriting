@@ -20,7 +20,7 @@
 # reflect the position or policy of the Government and no official
 # endorsement should be inferred.
 
-from typing import Dict, Iterable, Optional, Tuple
+from collections.abc import Iterable
 
 import gtirb
 
@@ -34,13 +34,13 @@ class BlockOrdering:
     """
 
     def __init__(self):
-        self.__order: Dict[
+        self.__order: dict[
             gtirb.ByteBlock, LinkedListNode[gtirb.ByteBlock]
         ] = {}
 
     def adjacent_blocks(
         self, block: gtirb.ByteBlock
-    ) -> Tuple[Optional[gtirb.ByteBlock], Optional[gtirb.ByteBlock]]:
+    ) -> tuple[gtirb.ByteBlock | None, gtirb.ByteBlock | None]:
         """
         Get the blocks that come before and after the requested block.
         """
@@ -69,7 +69,7 @@ class BlockOrdering:
 
     def _primitive_insert(
         self,
-        after_block: Optional[gtirb.ByteBlock],
+        after_block: gtirb.ByteBlock | None,
         insert_blocks: Iterable[gtirb.ByteBlock],
     ):
         for block in insert_blocks:

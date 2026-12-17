@@ -21,7 +21,7 @@
 # endorsement should be inferred.
 import dataclasses
 import itertools
-from typing import Iterable, List, Mapping, MutableMapping, Optional
+from collections.abc import Iterable, Mapping, MutableMapping
 
 import gtirb
 
@@ -45,15 +45,15 @@ class BlockGroup:
     """Offset of the first block in the group."""
     end: int
     """First offset past the end of the last block in the group."""
-    blocks: List[gtirb.ByteBlock]
+    blocks: list[gtirb.ByteBlock]
     """Collection of blocks in the group."""
 
 
 def split_byte_interval(
     interval: gtirb.ByteInterval,
-    alignment: Optional[MutableMapping[gtirb.Node, int]] = None,
-    tables: Optional[Iterable[OffsetMapping[object]]] = None,
-) -> List[gtirb.ByteInterval]:
+    alignment: MutableMapping[gtirb.Node, int] | None = None,
+    tables: Iterable[OffsetMapping[object]] | None = None,
+) -> list[gtirb.ByteInterval]:
     """Split a ByteInterval to put each block in its own interval.
 
     After the split, the original interval will hold the first block (ordered
@@ -83,7 +83,7 @@ def split_byte_interval(
                     tables.append(table)
 
     # Group overlapping blocks so they can be processed as a unit.
-    groups: List[BlockGroup] = []
+    groups: list[BlockGroup] = []
     for block in sorted(interval.blocks, key=lambda b: b.offset):
         block_end = block.offset + block.size
         if groups == [] or groups[-1].end <= block.offset:
@@ -99,7 +99,7 @@ def split_byte_interval(
         groups.pop()
 
     # Create the new byte interval for each group of blocks.
-    intervals: List[gtirb.ByteInterval] = []
+    intervals: list[gtirb.ByteInterval] = []
     offset = interval.size
     for group in groups:
         new_interval = gtirb.ByteInterval(
@@ -140,11 +140,11 @@ def split_byte_interval(
 
 
 def join_byte_intervals(
-    intervals: List[gtirb.ByteInterval],
-    nop: Optional[bytes] = None,
-    alignment: Optional[Mapping[gtirb.Node, int]] = None,
-    tables: Optional[Iterable[OffsetMapping[object]]] = None,
-    nop_encodings: Optional[Mapping[gtirb.CodeBlock.DecodeMode, bytes]] = None,
+    intervals: list[gtirb.ByteInterval],
+    nop: bytes | None = None,
+    alignment: Mapping[gtirb.Node, int] | None = None,
+    tables: Iterable[OffsetMapping[object]] | None = None,
+    nop_encodings: Mapping[gtirb.CodeBlock.DecodeMode, bytes] | None = None,
 ) -> gtirb.ByteInterval:
     """Concatenate a list of byte intervals.
 

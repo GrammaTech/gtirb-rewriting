@@ -20,7 +20,8 @@
 # reflect the position or policy of the Government and no official
 # endorsement should be inferred.
 
-from typing import Dict, Iterator, MutableSet, TypeVar
+from collections.abc import Iterator, MutableSet
+from typing import TypeVar
 
 T = TypeVar("T")
 
@@ -31,7 +32,7 @@ class IdentitySet(MutableSet[T]):
     """
 
     def __init__(self, iterable=()):
-        self._map: Dict[int, T] = {}
+        self._map: dict[int, T] = {}
         self |= iterable
 
     def __len__(self) -> int:

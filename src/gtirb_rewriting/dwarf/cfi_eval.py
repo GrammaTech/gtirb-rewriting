@@ -22,18 +22,9 @@
 
 import collections
 import uuid
+from collections.abc import Iterable, Iterator, Mapping
 from copy import copy
 from dataclasses import dataclass, field
-from typing import (
-    Dict,
-    Iterable,
-    Iterator,
-    List,
-    Mapping,
-    Optional,
-    Tuple,
-    Union,
-)
 
 import gtirb
 from typing_extensions import Self
@@ -106,7 +97,7 @@ class RegisterAtExpression:
     executing the DWARF expression E.
     """
 
-    expression: Tuple[Operation, ...]
+    expression: tuple[Operation, ...]
 
 
 @dataclass(frozen=True)
@@ -116,7 +107,7 @@ class RegisterIsExpression:
     DWARF expression E.
     """
 
-    expression: Tuple[Operation, ...]
+    expression: tuple[Operation, ...]
 
 
 @dataclass(frozen=True)
@@ -135,19 +126,19 @@ class CFAExpression:
     The CFA address is the value produced by executing the DWARF expression E.
     """
 
-    expression: Tuple[Operation, ...]
+    expression: tuple[Operation, ...]
 
 
-RegisterRule = Union[
-    RegisterUndefined,
-    RegisterSameValue,
-    RegisterOffset,
-    RegValOffset,
-    RegisterInRegister,
-    RegisterAtExpression,
-    RegisterIsExpression,
-]
-CFARule = Union[CFARegisterOffset, CFAExpression]
+RegisterRule = (
+    RegisterUndefined
+    | RegisterSameValue
+    | RegisterOffset
+    | RegValOffset
+    | RegisterInRegister
+    | RegisterAtExpression
+    | RegisterIsExpression
+)
+CFARule = CFARegisterOffset | CFAExpression
 
 
 @dataclass(frozen=True)
@@ -164,13 +155,13 @@ class RowState:
     architectural register.
     """
 
-    registers: Dict[int, RegisterRule]
-    cfa: Optional[CFARule]
+    registers: dict[int, RegisterRule]
+    cfa: CFARule | None
 
     def __init__(
         self,
-        registers: Optional[Mapping[int, RegisterRule]] = None,
-        cfa: Optional[CFARule] = None,
+        registers: Mapping[int, RegisterRule] | None = None,
+        cfa: CFARule | None = None,
     ):
         self.registers = {}
         if registers:
@@ -192,15 +183,15 @@ class ProcedureState:
 
     return_column: int
     """The column that stores the rule for the return address."""
-    personality: Optional[EncodedPointer] = None
+    personality: EncodedPointer | None = None
     """The language-specific personality function to unwind this frame."""
-    lsda: Optional[EncodedPointer] = None
+    lsda: EncodedPointer | None = None
     """The language-specific data for the frame."""
     current: RowState = field(default_factory=RowState)
     """The current state of the registers."""
     initial: RowState = field(default_factory=RowState)
     """The initial state of the registers."""
-    save_stack: List[RowState] = field(default_factory=list)
+    save_stack: list[RowState] = field(default_factory=list)
     """The saved state stack, used by remember/restore instructions."""
 
     def __copy__(self) -> Self:
@@ -216,7 +207,7 @@ class ProcedureState:
 
 def evaluate_cfi_directives(
     m: gtirb.Module, blocks: Iterable[gtirb.CodeBlock]
-) -> Iterator[Tuple[gtirb.CodeBlock, int, Optional[ProcedureState]]]:
+) -> Iterator[tuple[gtirb.CodeBlock, int, ProcedureState | None]]:
     """
     Evaluate CFI directives for the given blocks. The blocks must be
     non-overlapping and sequential (with gaps for padding being allowed).
@@ -237,7 +228,7 @@ def evaluate_cfi_directives(
     if cfi_directives is None:
         return
 
-    state: Optional[ProcedureState] = None
+    state: ProcedureState | None = None
     for block in sorted(blocks, key=address_key):
         block_directives = cfi_directives.get(block)
         if block_directives is None:
@@ -429,7 +420,7 @@ def evaluate_cfi_directives(
             yield block, block_offset, state
 
 
-def _resolve_cfi_symbol(sym: Union[uuid.UUID, gtirb.Symbol]) -> gtirb.Symbol:
+def _resolve_cfi_symbol(sym: uuid.UUID | gtirb.Symbol) -> gtirb.Symbol:
     """
     Resolve the symbol or UUID that is stored in the `cfiDirectives` aux data
     table into a symbol. Any UUIDs other than the null UUID indicate a

@@ -21,7 +21,6 @@
 # endorsement should be inferred.
 
 from dataclasses import dataclass
-from typing import Tuple
 
 import pytest
 
@@ -38,7 +37,7 @@ from gtirb_rewriting.dwarf.expr import OpLit
 class CFIParseTest:
     name: str
     value: bytes
-    parsed: Tuple[Instruction, ...]
+    parsed: tuple[Instruction, ...]
 
 
 @pytest.mark.parametrize(

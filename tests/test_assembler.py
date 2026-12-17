@@ -22,9 +22,9 @@
 
 import pathlib
 import textwrap
+from collections.abc import Generator
 from contextlib import contextmanager
 from enum import Enum, auto
-from typing import Iterator, Tuple, Type
 from unittest.mock import Mock
 
 import gtirb
@@ -921,8 +921,8 @@ class DiagHandlerBehavior(Enum):
 def test_assembler_errors(handler_behavior: DiagHandlerBehavior):
     @contextmanager
     def expect_error(
-        cls: Type, message: str, loc: Tuple[int, int]
-    ) -> Iterator[None]:
+        cls: type, message: str, loc: tuple[int, int]
+    ) -> Generator[None, None, None]:
         lineno, offset = loc
         if handler_behavior != DiagHandlerBehavior.Handled:
             with pytest.raises(cls) as exc:

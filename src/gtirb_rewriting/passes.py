@@ -20,7 +20,7 @@
 # reflect the position or policy of the Government and no official
 # endorsement should be inferred.
 import logging
-from typing import Sequence
+from collections.abc import Sequence
 
 import gtirb
 import gtirb_functions

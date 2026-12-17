@@ -21,20 +21,17 @@
 # endorsement should be inferred.
 
 import dataclasses
+from collections.abc import Iterator
 from enum import IntEnum
 from typing import (
+    BinaryIO,
     ClassVar,
-    Dict,
     Generic,
-    Iterator,
-    Optional,
-    Tuple,
-    Type,
     TypeVar,
     overload,
 )
 
-from typing_extensions import BinaryIO, Self, dataclass_transform
+from typing_extensions import Self, dataclass_transform
 
 from ._encoders import (
     ByteOrder,
@@ -107,20 +104,20 @@ class _OpcodeEncodable(Generic[_OpcodeT]):
         Storage that is specific to each enum type in use by subclasses.
         """
 
-        opcodes: Dict[int, "Type[_OpcodeEncodable]"] = dataclasses.field(
+        opcodes: dict[int, "type[_OpcodeEncodable]"] = dataclasses.field(
             default_factory=dict
         )
 
         def register_opcode(
-            self, opcode: int, encoder: "Type[_OpcodeEncodable]"
+            self, opcode: int, encoder: "type[_OpcodeEncodable]"
         ) -> None:
             if opcode in self.opcodes:
                 raise ValueError(f"{opcode} already registered")
             self.opcodes[opcode] = encoder
 
-    _per_type_storage: ClassVar[Dict[type, _PerTypeStorage]] = {}
-    _opcode: ClassVar[Optional[int]] = None
-    _opcode_type: ClassVar[Optional[type]] = None
+    _per_type_storage: ClassVar[dict[type, _PerTypeStorage]] = {}
+    _opcode: ClassVar[int | None] = None
+    _opcode_type: ClassVar[type | None] = None
 
     @overload
     def __init_subclass__(
@@ -133,14 +130,14 @@ class _OpcodeEncodable(Generic[_OpcodeT]):
     def __init_subclass__(
         cls,
         *,
-        opcode_type: Type[_OpcodeT],
+        opcode_type: type[_OpcodeT],
     ): ...
 
     def __init_subclass__(
         cls,
         *,
-        opcode: Optional[_OpcodeT] = None,
-        opcode_type: Optional[Type[_OpcodeT]] = None,
+        opcode: _OpcodeT | None = None,
+        opcode_type: type[_OpcodeT] | None = None,
     ):
         # First turn the class into a dataclass
         dataclasses.dataclass(cls)
@@ -173,7 +170,7 @@ class _OpcodeEncodable(Generic[_OpcodeT]):
     @classmethod
     def _fields_and_encoders(
         cls,
-    ) -> Iterator[Tuple[dataclasses.Field, _Encoder]]:
+    ) -> Iterator[tuple[dataclasses.Field, _Encoder]]:
         """
         Iterate over dataclass fields and their associated encoder objects.
         """
@@ -183,7 +180,7 @@ class _OpcodeEncodable(Generic[_OpcodeT]):
     @classmethod
     def _fused_encoder(
         cls,
-    ) -> Tuple[Optional[dataclasses.Field], Optional[_FusedEncoder]]:
+    ) -> tuple[dataclasses.Field | None, _FusedEncoder | None]:
         """
         Finds the fused encoder field, if any.
         """
@@ -204,7 +201,7 @@ class _OpcodeEncodable(Generic[_OpcodeT]):
 
         self._validate()
 
-    def _validate(self, ptr_size: Optional[int] = None) -> None:
+    def _validate(self, ptr_size: int | None = None) -> None:
         for field, encoder in self._fields_and_encoders():
             value = getattr(self, field.name)
             try:
@@ -240,7 +237,7 @@ class _OpcodeEncodable(Generic[_OpcodeT]):
     @classmethod
     def decode(
         cls, io: BinaryIO, byteorder: ByteOrder, ptr_size: int
-    ) -> Tuple[Self, int]:
+    ) -> tuple[Self, int]:
         """
         Decodes a single object from the input stream. Returns the decoded
         object and the number of bytes read.

@@ -21,20 +21,17 @@
 # endorsement should be inferred.
 
 import uuid
+from collections.abc import Iterator, MutableMapping
 from typing import (
     Any,
-    Dict,
-    Iterator,
-    MutableMapping,
     TypeVar,
-    Union,
     overload,
 )
 
 import gtirb
 
 T = TypeVar("T")
-ElementT = Union[uuid.UUID, gtirb.Node]
+ElementT = uuid.UUID | gtirb.Node
 T2 = TypeVar("T2")
 
 
@@ -60,7 +57,7 @@ class OffsetMapping(MutableMapping[gtirb.Offset, T]):
 
     def __init__(self, *args, **kw):
         """Create a new OffsetMapping from an iterable and/or keywords."""
-        self._data: Dict[ElementT, MutableMapping[int, T]] = {}
+        self._data: dict[ElementT, MutableMapping[int, T]] = {}
         self.update(*args, **kw)
 
     def __bool__(self) -> bool:
@@ -83,7 +80,7 @@ class OffsetMapping(MutableMapping[gtirb.Offset, T]):
     def __getitem__(self, key: gtirb.Offset) -> T: ...
 
     @overload
-    def __getitem__(self, key: ElementT) -> Dict[int, T]: ...
+    def __getitem__(self, key: ElementT) -> dict[int, T]: ...
 
     def __getitem__(self, key):
         """Get the value for an Offset or dictionary for an element_id."""
@@ -115,7 +112,7 @@ class OffsetMapping(MutableMapping[gtirb.Offset, T]):
         else:
             self._data[key] = value
 
-    def __delitem__(self, key: Union[gtirb.Offset, ElementT]) -> None:
+    def __delitem__(self, key: gtirb.Offset | ElementT) -> None:
         """Delete the mapping for an Offset or all Offsets given an element."""
         if isinstance(key, gtirb.Offset):
             elem, disp = key
@@ -138,19 +135,19 @@ class OffsetMapping(MutableMapping[gtirb.Offset, T]):
 
     # Mapping methods
     @overload
-    def get(self, key: gtirb.Offset) -> Union[T, None]: ...
+    def get(self, key: gtirb.Offset) -> T | None: ...
 
     @overload
     def get(self, key: gtirb.Offset, default: T) -> T: ...
 
     @overload
-    def get(self, key: gtirb.Offset, default: T2) -> Union[T, T2]: ...
+    def get(self, key: gtirb.Offset, default: T2) -> T | T2: ...
 
     @overload
-    def get(self, key: ElementT) -> Union[Dict[int, T], None]: ...
+    def get(self, key: ElementT) -> dict[int, T] | None: ...
 
     @overload
-    def get(self, key: ElementT, default: T2) -> Union[Dict[int, T], T2]: ...
+    def get(self, key: ElementT, default: T2) -> dict[int, T] | T2: ...
 
     def get(self, *args, **kwargs) -> Any:
         return super().get(*args, **kwargs)
@@ -163,13 +160,13 @@ class OffsetMapping(MutableMapping[gtirb.Offset, T]):
     def pop(self, key: gtirb.Offset, default: T) -> T: ...
 
     @overload
-    def pop(self, key: gtirb.Offset, default: T2) -> Union[T, T2]: ...
+    def pop(self, key: gtirb.Offset, default: T2) -> T | T2: ...
 
     @overload
-    def pop(self, key: ElementT) -> Dict[int, T]: ...
+    def pop(self, key: ElementT) -> dict[int, T]: ...
 
     @overload
-    def pop(self, key: ElementT, default: T2) -> Union[Dict[int, T], T2]: ...
+    def pop(self, key: ElementT, default: T2) -> dict[int, T] | T2: ...
 
     def pop(self, *args, **kwargs) -> Any:
         return super().pop(*args, **kwargs)
@@ -179,8 +176,8 @@ class OffsetMapping(MutableMapping[gtirb.Offset, T]):
 
     @overload
     def setdefault(
-        self, key: ElementT, default: Dict[int, T]
-    ) -> Dict[int, T]: ...
+        self, key: ElementT, default: dict[int, T]
+    ) -> dict[int, T]: ...
 
     def setdefault(self, *args, **kwargs) -> Any:
         return super().setdefault(*args, **kwargs)

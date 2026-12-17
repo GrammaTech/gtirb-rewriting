@@ -23,7 +23,6 @@
 import uuid
 from copy import copy
 from dataclasses import dataclass
-from typing import List, Tuple, Type, Union
 
 import gtirb
 import pytest
@@ -67,23 +66,23 @@ LSDA_SYMBOL = gtirb.Symbol("lsda")
 @dataclass
 class CFIEvalTest:
     name: str
-    rows: List[
-        Tuple[
-            List[CFIDirectiveType],
-            Union[ProcedureState, None, Type[Exception]],
+    rows: list[
+        tuple[
+            list[CFIDirectiveType],
+            ProcedureState | None | type[Exception],
         ]
     ]
 
 
 def create_ir(
     test: CFIEvalTest,
-) -> Tuple[gtirb.Module, List[gtirb.CodeBlock]]:
+) -> tuple[gtirb.Module, list[gtirb.CodeBlock]]:
     _, m = create_test_module(
         gtirb.Module.FileFormat.ELF, gtirb.Module.ISA.X64
     )
     _, bi = add_text_section(m, address=0)
 
-    blocks: List[gtirb.CodeBlock] = []
+    blocks: list[gtirb.CodeBlock] = []
     for directives, _ in test.rows:
         b = add_code_block(bi, b"\x90")
         m.aux_data["cfiDirectives"].data[gtirb.Offset(b, 0)] = directives
