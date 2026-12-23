@@ -204,6 +204,25 @@ def create_ir(
                 ),
             ],
         ),
+        # Test that .cfi_restore does nothing if the register has neither a
+        # current nor an initial rule.
+        CFIEvalTest(
+            "cfi_restore-no-rule",
+            [
+                (
+                    [
+                        (".cfi_startproc", [1], NULL_UUID),
+                    ],
+                    ProcedureState(16),
+                ),
+                (
+                    [
+                        (".cfi_restore", [3], NULL_UUID),
+                    ],
+                    ProcedureState(16),
+                ),
+            ],
+        ),
         # Test the different flavors of register rules
         CFIEvalTest(
             "register-rules",

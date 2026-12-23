@@ -5,6 +5,8 @@
 - Added support for Python 3.15
 - Now requires gtirb 1.11 or newer. Earlier versions were already
   incompatible.
+- evaluate_cfi_directives now accepts a `.cfi_restore` of a register that has
+  no rule.
 
 0.4.1:
 - Update symbolForwarding auxdata when a symbol is retargeted
