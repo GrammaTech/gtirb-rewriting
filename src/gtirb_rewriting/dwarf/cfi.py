@@ -457,6 +457,23 @@ class InstNop(
 
 
 # ----------------------------------------------------------------------------
+# GNU Extension Instructions
+# ----------------------------------------------------------------------------
+class InstGNUArgsSize(
+    Instruction,
+    directive=".cfi_escape",
+    opcode=CallFrameInstructions.gnu_args_size,
+):
+    """
+    The DW_CFA_GNU_args_size instruction takes an unsigned LEB128 operand
+    representing an argument size. This instruction specifies the total of
+    the size of the arguments which have been pushed onto the stack.
+    """
+
+    size: int = _encoded_field(_ULEB128Encoder())
+
+
+# ----------------------------------------------------------------------------
 # Instruction parsing
 # ----------------------------------------------------------------------------
 def parse_cfi_instructions(
