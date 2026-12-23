@@ -25,6 +25,7 @@ from dataclasses import dataclass
 import pytest
 
 from gtirb_rewriting.dwarf.cfi import (
+    InstGNUArgsSize,
     InstNop,
     Instruction,
     InstValExpression,
@@ -53,6 +54,14 @@ class CFIParseTest:
             #   |   |- register
             #   |- DW_CFA_val_expression
             (InstValExpression(16, [OpLit(1)]),),
+        ),
+        CFIParseTest(
+            "cfi_gnu_args_size",
+            b"\x2e\x80\x01",
+            #   ^   ^
+            #   |   |- size
+            #   |- DW_CFA_GNU_args_size
+            (InstGNUArgsSize(128),),
         ),
     ),
     ids=lambda test: test.name,

@@ -37,6 +37,7 @@ from gtirb_rewriting.dwarf.cfi import (
     InstDefCFAExpression,
     InstDefCFAOffsetSF,
     InstExpression,
+    InstGNUArgsSize,
     InstNop,
     InstValExpression,
 )
@@ -402,6 +403,41 @@ def create_ir(
                 ),
             ],
         ),
+        # Test that the argument size is tracked outside of the row, so that
+        # restoring a remembered state does not change it. This copies libgcc's
+        # behavior; LLVM's libunwind does restore it.
+        CFIEvalTest(
+            "gnu-args-size",
+            [
+                (
+                    [
+                        (".cfi_startproc", [1], NULL_UUID),
+                    ],
+                    ProcedureState(16),
+                ),
+                (
+                    [InstGNUArgsSize(16).gtirb_encoding("little", 8)],
+                    ProcedureState(16, gnu_args_size=16),
+                ),
+                (
+                    [
+                        (".cfi_remember_state", [], NULL_UUID),
+                        InstGNUArgsSize(32).gtirb_encoding("little", 8),
+                    ],
+                    ProcedureState(
+                        16, save_stack=[RowState()], gnu_args_size=32
+                    ),
+                ),
+                (
+                    [(".cfi_restore_state", [], NULL_UUID)],
+                    ProcedureState(16, gnu_args_size=32),
+                ),
+                (
+                    [InstGNUArgsSize(0).gtirb_encoding("little", 8)],
+                    ProcedureState(16),
+                ),
+            ],
+        ),
         # Test that we error when seeing an instruction outside of a procedure
         CFIEvalTest(
             "errors-not-in-procedure",
@@ -641,12 +677,14 @@ def test_cfi_eval_copy():
             PointerEncodings.absptr, PERSONALITY_SYMBOL
         ),
         lsda=EncodedPointer(PointerEncodings.absptr, LSDA_SYMBOL),
+        gnu_args_size=16,
     )
     state.save_stack.append(copy(state.current))
     state_copy = copy(state)
     assert state.return_column == state_copy.return_column
     assert state.personality == state_copy.personality
     assert state.lsda == state_copy.lsda
+    assert state.gnu_args_size == state_copy.gnu_args_size
     assert state.current is not state_copy.current
     assert state.current == state_copy.current
     assert state.initial is not state_copy.initial

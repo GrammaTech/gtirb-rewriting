@@ -193,6 +193,11 @@ class ProcedureState:
     """The initial state of the registers."""
     save_stack: list[RowState] = field(default_factory=list)
     """The saved state stack, used by remember/restore instructions."""
+    gnu_args_size: int = 0
+    """
+    The size of the arguments that have been pushed onto the stack, which an
+    unwinder adds to the stack pointer when it enters a landing pad.
+    """
 
     def __copy__(self) -> Self:
         return type(self)(
@@ -202,6 +207,7 @@ class ProcedureState:
             current=copy(self.current),
             initial=copy(self.initial),
             save_stack=[copy(entry) for entry in self.save_stack],
+            gnu_args_size=self.gnu_args_size,
         )
 
 
@@ -402,6 +408,10 @@ def evaluate_cfi_directives(
                             )
                         elif isinstance(inst, cfi.InstNop):
                             pass
+                        # Like libgcc, we don't treat this as part of the row,
+                        # so .cfi_restore_state leaves it alone.
+                        elif isinstance(inst, cfi.InstGNUArgsSize):
+                            state.gnu_args_size = inst.size
                         else:
                             raise NotImplementedError(
                                 f"unsupported instruction: {inst}"

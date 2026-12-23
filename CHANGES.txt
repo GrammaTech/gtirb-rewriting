@@ -7,6 +7,8 @@
   incompatible.
 - evaluate_cfi_directives now accepts a `.cfi_restore` of a register that has
   no rule.
+- Added InstGNUArgsSize and ProcedureState.gnu_args_size.
+  evaluate_cfi_directives now accepts DW_CFA_GNU_args_size in a `.cfi_escape`.
 
 0.4.1:
 - Update symbolForwarding auxdata when a symbol is retargeted
